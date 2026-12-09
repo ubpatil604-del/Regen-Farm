@@ -1,0 +1,48 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python / FastAPI backend
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / React / Vite frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# ML model weights & large binaries
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+
+# Local dataset files (preserve directory via .gitkeep)
+backend/data/*
+!backend/data/.gitkeep
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Supabase CLI linked state
+supabase/.temp/
+
+# Vercel local CLI link state
+.vercel/

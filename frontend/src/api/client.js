@@ -1,0 +1,234 @@
+const DEFAULT_TIMEOUT_MS = 12000;
+
+export function getApiBaseUrl() {
+  const configured = import.meta.env.VITE_API_BASE_URL;
+  return (configured && String(configured).trim().replace(/\/+$/, '')) || 'http://localhost:8000';
+}
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, detail = null, url = '' } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.detail = detail;
+    this.url = url;
+  }
+}
+
+export async function apiRequest(path, options = {}) {
+  const {
+    method = 'GET',
+    body,
+    headers = {},
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    signal: externalSignal,
+  } = options;
+
+  const baseUrl = getApiBaseUrl();
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const url = `${baseUrl}${normalizedPath}`;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  const requestHeaders = { ...headers };
+  let requestBody = body;
+
+  if (body && !(body instanceof FormData) && typeof body !== 'string') {
+    requestHeaders['Content-Type'] = requestHeaders['Content-Type'] || 'application/json';
+    requestBody = JSON.stringify(body);
+  }
+
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: requestHeaders,
+      body: requestBody,
+      signal: controller.signal,
+    });
+
+    const contentType = response.headers.get('content-type') || '';
+    let payload = null;
+    if (contentType.includes('application/json')) {
+      payload = await response.json().catch(() => null);
+    } else {
+      payload = await response.text().catch(() => null);
+    }
+
+    if (!response.ok) {
+      const detail =
+        (payload && typeof payload === 'object' && (payload.detail || payload.message)) ||
+        (typeof payload === 'string' && payload) ||
+        `HTTP ${response.status}`;
+      throw new ApiError(String(detail), {
+        status: response.status,
+        detail,
+        url,
+      });
+    }
+
+    return payload;
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err;
+    }
+    if (err && err.name === 'AbortError') {
+      throw new ApiError(`Request timed out after ${timeoutMs} ms`, {
+        status: 408,
+        detail: 'Timeout',
+        url,
+      });
+    }
+    throw new ApiError(err?.message || 'Network request failed', {
+      status: 0,
+      detail: err?.message || 'Network error',
+      url,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
+export function apiGet(path, options = {}) {
+  return apiRequest(path, { ...options, method: 'GET' });
+}
+
+export function apiPost(path, body, options = {}) {
+  return apiRequest(path, { ...options, method: 'POST', body });
+}
+
+export function apiPatch(path, body, options = {}) {
+  return apiRequest(path, { ...options, method: 'PATCH', body });
+}
+
+export function fetchOverview(taluk = 'Gadag', options = {}) {
+  const { lang = 'en', ...rest } = options;
+  const query = new URLSearchParams({ taluk, lang }).toString();
+  return apiGet(`/api/overview?${query}`, rest);
+}
+
+export function fetchWeather(taluk = 'Gadag', options = {}) {
+  const { lang = 'en', ...rest } = options;
+  const query = new URLSearchParams({ taluk, lang }).toString();
+  return apiGet(`/api/weather?${query}`, rest);
+}
+
+export function translateTexts(texts, targetLang = 'kn', options = {}) {
+  return apiPost('/api/translate', { texts, target_lang: targetLang }, options);
+}
+
+export function fetchHealth(options = {}) {
+  return apiGet('/api/health', options);
+}
+
+export function generateAdvisory(payload, options = {}) {
+  const { lang = 'en', ...rest } = options;
+  const query = new URLSearchParams({ lang }).toString();
+  return apiPost(`/api/advisory/generate?${query}`, payload, rest);
+}
+
+export function toggleAdvisoryKvkReview(advisoryId, kvkReviewRequested, options = {}) {
+  return apiPatch(
+    `/api/advisory/${encodeURIComponent(advisoryId)}/kvk-review`,
+    { kvk_review_requested: Boolean(kvkReviewRequested) },
+    options
+  );
+}
+
+export function analyzeDiseaseScan(file, talukId, options = {}) {
+  const { lang = 'en', ...rest } = options;
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('taluk_id', talukId);
+  const query = new URLSearchParams({ lang }).toString();
+  return apiPost(`/api/disease/analyze?${query}`, formData, {
+    timeoutMs: 25000,
+    ...rest,
+  });
+}
+
+export function fetchDiseaseScans({ limit = 20, talukId = '' } = {}, options = {}) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (talukId) {
+    params.set('taluk_id', talukId);
+  }
+  return apiGet(`/api/disease/scans?${params.toString()}`, options);
+}
+
+export function fetchMarketPrices(
+  { apmc = 'all', mspYear = '2026-27', variety = 'JG-11', taluk = 'gadag' } = {},
+  options = {}
+) {
+  const params = new URLSearchParams({ msp_year: mspYear, taluk });
+  if (apmc && apmc !== 'all') {
+    params.set('apmc', apmc);
+  }
+  if (variety) {
+    params.set('variety', variety);
+  }
+  return apiGet(`/api/market/prices?${params.toString()}`, options);
+}
+
+export function computeMarketRealization(payload, options = {}) {
+  const { lang = 'en', ...rest } = options;
+  const query = new URLSearchParams({ lang }).toString();
+  return apiPost(`/api/market/realization?${query}`, payload, rest);
+}
+
+export function fetchFieldLogs(
+  { talukId = '', variety = '', advisoryFollowed = null } = {},
+  options = {}
+) {
+  const params = new URLSearchParams();
+  if (talukId) params.set('taluk_id', talukId);
+  if (variety) params.set('variety', variety);
+  if (advisoryFollowed !== null && advisoryFollowed !== undefined) {
+    params.set('advisory_followed', String(advisoryFollowed));
+  }
+  const qs = params.toString();
+  return apiGet(`/api/field-logs${qs ? `?${qs}` : ''}`, options);
+}
+
+export function createFieldLog(payload, options = {}) {
+  return apiPost('/api/field-logs', payload, options);
+}
+
+export function getFieldLogsExportUrl({ talukId = '', variety = '' } = {}) {
+  const params = new URLSearchParams();
+  if (talukId) params.set('taluk_id', talukId);
+  if (variety) params.set('variety', variety);
+  const qs = params.toString();
+  return `${getApiBaseUrl()}/api/field-logs/export.csv${qs ? `?${qs}` : ''}`;
+}
+
+export async function downloadFieldLogsCsv(filters = {}) {
+  const url = getFieldLogsExportUrl(filters);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new ApiError(`CSV export failed (HTTP ${response.status})`, {
+      status: response.status,
+      url,
+    });
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = 'gadag_bengalgram_field_logs.csv';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(objectUrl);
+}

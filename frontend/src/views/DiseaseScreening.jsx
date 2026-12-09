@@ -1,0 +1,855 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw, Upload } from 'lucide-react';
+import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
+import { AlertBanner } from '../components/AlertBanner';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { useApp } from '../context/AppContext';
+import { formatDiseaseClass } from '../i18n/domainLabels';
+import { translateLeafScanResultToKn } from '../i18n/dynamicTranslate';
+import {
+  createNonBengalGramSampleFile,
+  createReferenceLeafFile,
+  REFERENCE_LEAF_SAMPLES,
+} from '../utils/referenceLeafSamples';
+
+const MAX_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+
+const CONDITION_MATRIX_KEYS = [
+  { condition: 'Healthy', keyPrefix: 'healthy' },
+  { condition: 'Fusarium Wilt', keyPrefix: 'fusarium' },
+  { condition: 'Ascochyta Blight', keyPrefix: 'ascochyta' },
+  { condition: 'Dry Root Rot', keyPrefix: 'dryRoot' },
+];
+
+function extractFilename(url) {
+  if (!url) return 'specimen.png';
+  const clean = String(url).split('?')[0];
+  const parts = clean.split('/');
+  return parts[parts.length - 1] || 'specimen.png';
+}
+
+function formatScanTimestamp(raw) {
+  if (!raw) return '—';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw);
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function DiseaseScreening() {
+  const {
+    lang,
+    lowBandwidth,
+    taluksList,
+    selectedTalukRecord,
+    setActiveTaluk,
+    translateDynamicTexts,
+    t,
+  } = useApp();
+
+  const fileInputRef = useRef(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [activeSampleId, setActiveSampleId] = useState('');
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const [validationError, setValidationError] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [scanByLang, setScanByLang] = useState({});
+  const [checkedSteps, setCheckedSteps] = useState({});
+
+  const scanResult = scanByLang[lang] || scanByLang.en || null;
+
+  useEffect(() => {
+    let active = true;
+    if (lang === 'kn' && scanByLang.en && !scanByLang.kn) {
+      translateLeafScanResultToKn(scanByLang.en, translateDynamicTexts).then(
+        (translated) => {
+          if (active && translated) {
+            setScanByLang((prev) => ({ ...prev, kn: translated }));
+          }
+        }
+      );
+    }
+    return () => {
+      active = false;
+    };
+  }, [lang, scanByLang.en, scanByLang.kn, translateDynamicTexts]);
+
+  const [historyScans, setHistoryScans] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+
+  // Revoke object URL on preview replacement / unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const loadHistory = useCallback(async (signal) => {
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const rows = await fetchDiseaseScans({ limit: 15 }, { signal, timeoutMs: 8000 });
+      setHistoryScans(Array.isArray(rows) ? rows : []);
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      setHistoryError(err?.message || 'Could not load recent leaf scans.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadHistory(controller.signal);
+    return () => controller.abort();
+  }, [loadHistory]);
+
+  function validateAndStageFile(file, sampleId = '') {
+    setValidationError('');
+    setUploadError('');
+
+    if (!file) return false;
+
+    const mime = (file.type || '').toLowerCase();
+    const extOk = /\.(jpe?g|png)$/i.test(file.name || '');
+    if (!ALLOWED_MIME_TYPES.has(mime) && !extOk) {
+      setValidationError(t('disease.invalidType'));
+      return false;
+    }
+
+    if (file.size > MAX_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+      setValidationError(t('disease.fileTooLarge', { sizeMb }));
+      return false;
+    }
+
+    const nextPreview = URL.createObjectURL(file);
+    setSelectedFile(file);
+    setPreviewUrl(nextPreview);
+    setActiveSampleId(sampleId);
+    return true;
+  }
+
+  async function runUploadAnalysis(fileToUpload) {
+    if (!fileToUpload) return;
+    setUploadError('');
+    setIsAnalyzing(true);
+    try {
+      const result = await analyzeDiseaseScan(fileToUpload, selectedTalukRecord.id, {
+        lang,
+      });
+      setScanByLang({ [lang]: result });
+      setCheckedSteps({});
+      if (result?.persisted !== false) {
+        await loadHistory();
+      }
+    } catch (err) {
+      setUploadError(err?.message || 'Failed to analyze leaf image.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }
+
+  function handleFileInputChange(event) {
+    const file = event.target.files?.[0];
+    if (file) {
+      validateAndStageFile(file, '');
+    }
+    event.target.value = '';
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setIsDragOver(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      validateAndStageFile(file, '');
+    }
+  }
+
+  async function handleRunReferenceSample(sampleId) {
+    setValidationError('');
+    setUploadError('');
+    try {
+      const { file } = await createReferenceLeafFile(sampleId);
+      if (validateAndStageFile(file, sampleId)) {
+        await runUploadAnalysis(file);
+      }
+    } catch (err) {
+      setUploadError(err?.message || 'Failed to prepare reference sample.');
+    }
+  }
+
+  async function handleRunNonBengalGramSample() {
+    setValidationError('');
+    setUploadError('');
+    try {
+      const { file } = await createNonBengalGramSampleFile();
+      if (validateAndStageFile(file, 'non_bengalgram')) {
+        await runUploadAnalysis(file);
+      }
+    } catch (err) {
+      setUploadError(err?.message || 'Failed to prepare non-Bengal-gram test sample.');
+    }
+  }
+
+  function toggleChecklistStep(idx) {
+    setCheckedSteps((prev) => ({
+      ...prev,
+      [idx]: !prev[idx],
+    }));
+  }
+
+  const talukNameById = (id) => {
+    const found = taluksList.find((item) => item.id === id);
+    if (!found) return id;
+    return lang === 'kn' ? found.name_kn : found.name_en;
+  };
+
+  const totalChecklist = scanResult?.recommended_actions?.length || 0;
+  const completedChecklist = Object.values(checkedSteps).filter(Boolean).length;
+
+  return (
+    <div className="view-stack">
+      <div className="view-header-bar">
+        <div>
+          <h2 className="view-title">{t('disease.title')}</h2>
+          <div className="view-meta-line">{t('disease.subtitle')}</div>
+        </div>
+        <div className="view-meta-line mono-num">
+          {talukNameById(selectedTalukRecord.id)} · leaf-images
+        </div>
+      </div>
+
+      <div className="disease-layout">
+        {/* Left Panel: Upload & Sample Bench */}
+        <aside className="advisory-rail" aria-labelledby="upload-panel-heading">
+          <div className="section-card-header">
+            <h3 id="upload-panel-heading" className="section-card-title">
+              {t('disease.uploadPanelTitle')}
+            </h3>
+            <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
+              JPG / PNG ≤ 5 MB
+            </span>
+          </div>
+
+          <div className="advisory-form">
+            <div className="form-field">
+              <label htmlFor="disease-taluk-select" className="form-label">
+                <span>{t('disease.talukScope')}</span>
+              </label>
+              <select
+                id="disease-taluk-select"
+                className="form-select"
+                value={selectedTalukRecord.id}
+                onChange={(e) => setActiveTaluk(e.target.value)}
+              >
+                {taluksList.map((taluk) => (
+                  <option key={taluk.id} value={taluk.id}>
+                    {lang === 'kn' ? taluk.name_kn : taluk.name_en}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={t('disease.dropTitle')}
+              className={`dropzone-box ${isDragOver ? 'is-dragover' : ''}`}
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragOver(true);
+              }}
+              onDragLeave={() => setIsDragOver(false)}
+              onDrop={handleDrop}
+            >
+              <Upload size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span className="dropzone-title">{t('disease.dropTitle')}</span>
+              <span className="dropzone-sub">{t('disease.dropSub')}</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png"
+                onChange={handleFileInputChange}
+                style={{ display: 'none' }}
+              />
+            </div>
+
+            {validationError && (
+              <span className="field-error" role="alert">
+                {validationError}
+              </span>
+            )}
+
+            {selectedFile && previewUrl && (
+              <div className="preview-frame">
+                <img
+                  src={previewUrl}
+                  alt={selectedFile.name}
+                  className="preview-thumb"
+                />
+                <div className="preview-meta">
+                  <strong style={{ wordBreak: 'break-all' }}>
+                    {selectedFile.name}
+                  </strong>
+                  <span className="mono-num" style={{ color: 'var(--ink-muted)' }}>
+                    {(selectedFile.size / 1024).toFixed(1)} KB · {selectedFile.type || 'image'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="primary-btn"
+              disabled={!selectedFile || isAnalyzing}
+              onClick={() => runUploadAnalysis(selectedFile)}
+            >
+              {isAnalyzing ? t('disease.analyzingBtn') : t('disease.analyzeBtn')}
+            </button>
+
+            {isAnalyzing && (
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: 'var(--series-blue)',
+                  borderLeft: '3px solid var(--series-blue)',
+                  paddingLeft: '8px',
+                }}
+              >
+                {t('disease.progressHint')}
+              </div>
+            )}
+
+            <div className="sample-bench">
+              <div>
+                <div className="form-label">{t('disease.sampleTitle')}</div>
+                <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
+                  {t('disease.sampleSub')}
+                </div>
+              </div>
+
+              <div className="sample-grid">
+                {REFERENCE_LEAF_SAMPLES.map((sample) => (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    disabled={isAnalyzing}
+                    className={`sample-btn ${
+                      activeSampleId === sample.id ? 'is-active' : ''
+                    }`}
+                    onClick={() => handleRunReferenceSample(sample.id)}
+                  >
+                    {t(sample.labelKey)}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                disabled={isAnalyzing}
+                className={`secondary-btn ${
+                  activeSampleId === 'non_bengalgram' ? 'is-active' : ''
+                }`}
+                style={{ width: '100%', justifyContent: 'center' }}
+                onClick={handleRunNonBengalGramSample}
+              >
+                {t('disease.sampleRejectBtn')}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Panel: Clinical Diagnostic Output */}
+        <div className="advisory-workspace">
+          {uploadError && (
+            <AlertBanner
+              severity="alert"
+              title={t('alerts.diseaseUploadErrorTitle')}
+              message={uploadError}
+              actionLabel={selectedFile ? t('alerts.retry') : undefined}
+              onAction={selectedFile ? () => runUploadAnalysis(selectedFile) : undefined}
+              dismissLabel={t('alerts.dismiss')}
+              onDismiss={() => setUploadError('')}
+            />
+          )}
+
+          {isAnalyzing ? (
+            <section className="section-card">
+              <div className="section-card-header">
+                <h3 className="section-card-title">{t('disease.analyzingBtn')}</h3>
+              </div>
+              <LoadingSkeleton rows={5} label="Analyzing leaf image" />
+            </section>
+          ) : !scanResult ? (
+            <section className="section-card">
+              <div className="section-card-header">
+                <h3 className="section-card-title">{t('disease.outputTitle')}</h3>
+              </div>
+              <div className="section-card-body">
+                <p style={{ margin: '0 0 8px', fontWeight: 600 }}>
+                  {t('disease.emptyTitle')}
+                </p>
+                <p style={{ margin: 0, fontSize: '13px', color: 'var(--ink-secondary)' }}>
+                  {t('disease.emptyBody')}
+                </p>
+              </div>
+            </section>
+          ) : (
+            <>
+              {scanResult.is_bengal_gram === false && (
+                <AlertBanner
+                  severity="alert"
+                  title={t('disease.rejectedTitle')}
+                  message={t('disease.rejectedBody', {
+                    subject: scanResult.detected_subject || 'Non-Bengal-Gram input',
+                    reason: scanResult.verification_reason || '',
+                  })}
+                />
+              )}
+
+              <section className="section-card" aria-labelledby="diagnostic-output-heading">
+                <div className="section-card-header">
+                  <div>
+                    <h3 id="diagnostic-output-heading" className="section-card-title">
+                      {t('disease.outputTitle')}
+                    </h3>
+                    <div className="section-card-sub mono-num">
+                      {scanResult.scan_id
+                        ? `ID ${scanResult.scan_id.slice(0, 8)}`
+                        : t('disease.notPersistedLabel')}{' '}
+                      · {talukNameById(scanResult.taluk_id)} · {scanResult.inference_mode}
+                    </div>
+                  </div>
+                  <span
+                    className={`status-tag ${
+                      scanResult.is_bengal_gram === false
+                        ? 'status-tag--attention'
+                        : scanResult.predicted_class === 'Healthy'
+                        ? 'status-tag--optimal'
+                        : 'status-tag--attention'
+                    }`}
+                  >
+                    {scanResult.is_bengal_gram === false
+                      ? t('disease.rejectedBadge')
+                      : formatDiseaseClass(scanResult.predicted_class, t)}
+                  </span>
+                </div>
+
+                {/* Bengal Gram Eligibility Gate Verification Bar */}
+                <div
+                  className={`verification-strip ${
+                    scanResult.is_bengal_gram === false
+                      ? 'verification-strip--rejected'
+                      : 'verification-strip--ok'
+                  }`}
+                >
+                  <div className="verification-top-row">
+                    <strong>
+                      {scanResult.is_bengal_gram === false
+                        ? t('disease.rejectedBadge')
+                        : t('disease.verifiedLabel')}
+                      {' · '}
+                      {t('disease.subjectLabel')}: {scanResult.detected_subject || 'Bengal Gram'}
+                    </strong>
+                    <span className="mono-num">
+                      {t('disease.bgMatchLabel')}:{' '}
+                      {(Number(scanResult.bengal_gram_confidence ?? 0.75) * 100).toFixed(0)}%
+                    </span>
+                  </div>
+                  {scanResult.verification_reason && (
+                    <div style={{ color: 'var(--ink-secondary)' }}>
+                      {scanResult.verification_reason}
+                    </div>
+                  )}
+                </div>
+
+                <div className="diagnostic-top-grid">
+                  <div className="diagnostic-image-box">
+                    {lowBandwidth ? (
+                      <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                        <p style={{ margin: '0 0 6px' }}>
+                          {t('disease.lowBandwidthHiddenImg')}
+                        </p>
+                        <div className="mono-num" style={{ wordBreak: 'break-all' }}>
+                          {extractFilename(scanResult.image_url || selectedFile?.name)}
+                        </div>
+                      </div>
+                    ) : (
+                      <img
+                        src={scanResult.image_url || previewUrl}
+                        alt={`Screened specimen — ${scanResult.predicted_class}`}
+                        className="diagnostic-image"
+                      />
+                    )}
+                    {scanResult.image_url && (
+                      <a
+                        href={scanResult.image_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ fontSize: '11px', color: 'var(--series-blue)' }}
+                      >
+                        {t('disease.openImage')}
+                      </a>
+                    )}
+                  </div>
+
+                <div className="diagnostic-summary">
+                  <div className="diagnostic-class-row">
+                    <h4 className="diagnostic-class-name">
+                      {formatDiseaseClass(scanResult.predicted_class, t)}
+                    </h4>
+                    <div className="mono-num" style={{ fontSize: '16px', fontWeight: 600 }}>
+                      {t('disease.confidence')}:{' '}
+                      {(Number(scanResult.confidence) * 100).toFixed(1)}%
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                    {scanResult.confidence_bounds}
+                  </div>
+
+                  {/* Pixel Tissue Breakdown Bars */}
+                  <div className="tissue-bars" aria-label={t('disease.tissueTitle')}>
+                    <div className="tissue-row">
+                      <div className="tissue-label-row">
+                        <span>{t('disease.tissueGreen')}</span>
+                        <span className="mono-num">
+                          {Number(scanResult.green_pct).toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="tissue-track">
+                        <div
+                          className="tissue-fill--green"
+                          style={{ width: `${Math.min(100, Number(scanResult.green_pct))}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="tissue-row">
+                      <div className="tissue-label-row">
+                        <span>{t('disease.tissueChlorosis')}</span>
+                        <span className="mono-num">
+                          {Number(scanResult.chlorosis_pct).toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="tissue-track">
+                        <div
+                          className="tissue-fill--chlorosis"
+                          style={{
+                            width: `${Math.min(100, Number(scanResult.chlorosis_pct))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="tissue-row">
+                      <div className="tissue-label-row">
+                        <span>{t('disease.tissueNecrosis')}</span>
+                        <span className="mono-num">
+                          {Number(scanResult.necrosis_pct).toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="tissue-track">
+                        <div
+                          className="tissue-fill--necrosis"
+                          style={{
+                            width: `${Math.min(100, Number(scanResult.necrosis_pct))}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Detailed Clinical Information & Precautions */}
+              {scanResult.disease_info && (
+                <div className="disease-dossier-section" aria-label={t('disease.dossierHeading')}>
+                  <h4 className="section-card-title">{t('disease.dossierHeading')}</h4>
+
+                  <div className="disease-dossier-grid">
+                    <div className="dossier-box dossier-box--full">
+                      <span className="dossier-label">{t('disease.causalAgent')}</span>
+                      <p className="dossier-text" style={{ fontWeight: 600 }}>
+                        {scanResult.disease_info.causal_agent}
+                      </p>
+                      <span className="dossier-label" style={{ marginTop: '4px' }}>
+                        {t('disease.overviewLabel')}
+                      </span>
+                      <p className="dossier-text">{scanResult.disease_info.overview}</p>
+                    </div>
+
+                    <div className="dossier-box">
+                      <span className="dossier-label">{t('disease.symptomsLabel')}</span>
+                      <ul className="dossier-list">
+                        {scanResult.disease_info.symptoms.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="dossier-box">
+                      <span className="dossier-label">{t('disease.triggersLabel')}</span>
+                      <p className="dossier-text">
+                        {scanResult.disease_info.favorable_conditions}
+                      </p>
+                      <span className="dossier-label" style={{ marginTop: '6px' }}>
+                        {t('disease.outlookLabel')}
+                      </span>
+                      <p className="dossier-text">
+                        {scanResult.disease_info.recovery_outlook}
+                      </p>
+                    </div>
+
+                    <div
+                      className={`dossier-box dossier-box--full ${
+                        scanResult.is_bengal_gram === false
+                          ? 'dossier-box--rejected'
+                          : 'dossier-box--precautions'
+                      }`}
+                    >
+                      <span className="dossier-label">{t('disease.precautionsLabel')}</span>
+                      <ul className="dossier-list">
+                        {scanResult.disease_info.precautions.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="dossier-box">
+                      <span className="dossier-label">{t('disease.preventionLabel')}</span>
+                      <ul className="dossier-list">
+                        {scanResult.disease_info.preventive_measures.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="dossier-box">
+                      <span className="dossier-label">{t('disease.relatedLabel')}</span>
+                      <ul className="dossier-list">
+                        {scanResult.disease_info.related_risks.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Honest Model Limitations Box */}
+              <div className="limitations-callout" role="note">
+                <strong style={{ color: 'var(--ink-primary)' }}>
+                  {t('disease.limitationsTitle')}:{' '}
+                </strong>
+                {scanResult.limitations}
+              </div>
+
+              {/* Interactive KVK Hulkoti Action Checklist */}
+              <div className="checklist-section">
+                <div className="checklist-header">
+                  <h4 className="section-card-title">{t('disease.checklistTitle')}</h4>
+                  <span className="mono-num" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                    {t('disease.checklistDone', {
+                      done: completedChecklist,
+                      total: totalChecklist,
+                    })}
+                  </span>
+                </div>
+
+                <div className="checklist-items">
+                  {scanResult.recommended_actions.map((stepText, idx) => {
+                    const isChecked = Boolean(checkedSteps[idx]);
+                    return (
+                      <label
+                        key={`${idx}-${stepText.slice(0, 16)}`}
+                        className={`checklist-item ${isChecked ? 'is-checked' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleChecklistStep(idx)}
+                        />
+                        <span>{stepText}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              </section>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Section 1: 4-Condition Clinical Comparison Matrix */}
+      <section className="section-card" aria-labelledby="matrix-heading">
+        <div className="section-card-header">
+          <div>
+            <h3 id="matrix-heading" className="section-card-title">
+              {t('disease.matrixTitle')}
+            </h3>
+            <div className="section-card-sub">{t('disease.matrixSub')}</div>
+          </div>
+        </div>
+
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>{t('disease.colCondition')}</th>
+                <th>{t('disease.colSymptoms')}</th>
+                <th>{t('disease.colDas')}</th>
+                <th>{t('disease.colTrigger')}</th>
+                <th>{t('disease.colPrevention')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CONDITION_MATRIX_KEYS.map((row) => {
+                const isMatched =
+                  scanResult && scanResult.predicted_class === row.condition;
+                return (
+                  <tr
+                    key={row.condition}
+                    className={isMatched ? 'is-selected' : undefined}
+                  >
+                    <td>
+                      <strong>{formatDiseaseClass(row.condition, t)}</strong>
+                    </td>
+                    <td>{t(`matrix.${row.keyPrefix}Symptoms`)}</td>
+                    <td className="mono-num" style={{ whiteSpace: 'nowrap' }}>
+                      {t(`matrix.${row.keyPrefix}Das`)}
+                    </td>
+                    <td>{t(`matrix.${row.keyPrefix}Trigger`)}</td>
+                    <td>{t(`matrix.${row.keyPrefix}Prevention`)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Bottom Section 2: Recent Scans Ledger (Supabase leaf_scans) */}
+      <section className="section-card" aria-labelledby="scan-history-heading">
+        <div className="section-card-header">
+          <div>
+            <h3 id="scan-history-heading" className="section-card-title">
+              {t('disease.historyTitle')}
+            </h3>
+            <div className="section-card-sub">{t('disease.historySub')}</div>
+          </div>
+          <button
+            type="button"
+            className="secondary-btn"
+            disabled={historyLoading}
+            onClick={() => loadHistory()}
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>{t('disease.refreshBtn')}</span>
+          </button>
+        </div>
+
+        {historyError ? (
+          <div style={{ padding: '12px 16px' }}>
+            <AlertBanner
+              severity="warn"
+              title={t('alerts.diseaseHistoryErrorTitle')}
+              message={historyError}
+              actionLabel={t('alerts.retry')}
+              onAction={() => loadHistory()}
+              dismissLabel={t('alerts.dismiss')}
+              onDismiss={() => setHistoryError('')}
+            />
+          </div>
+        ) : historyLoading && historyScans.length === 0 ? (
+          <LoadingSkeleton rows={4} label="Loading recent leaf scans" />
+        ) : historyScans.length === 0 ? (
+          <div className="section-card-body" style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}>
+            {t('disease.historyEmpty')}
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t('disease.colTime')}</th>
+                  <th>{t('disease.colImage')}</th>
+                  <th>{t('overview.colTaluk')}</th>
+                  <th>{t('disease.colPrediction')}</th>
+                  <th>{t('disease.confidence')}</th>
+                  <th>{t('disease.colBreakdown')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyScans.map((scan) => (
+                  <tr key={scan.id}>
+                    <td className="mono-num" style={{ whiteSpace: 'nowrap' }}>
+                      {formatScanTimestamp(scan.created_at)}
+                    </td>
+                    <td>
+                      {lowBandwidth ? (
+                        <span className="mono-num" style={{ fontSize: '12px' }}>
+                          {extractFilename(scan.image_url)}
+                        </span>
+                      ) : (
+                        <a href={scan.image_url} target="_blank" rel="noreferrer">
+                          <img
+                            src={scan.image_url}
+                            alt={scan.predicted_class}
+                            className="scan-thumb-sm"
+                            loading="lazy"
+                          />
+                        </a>
+                      )}
+                    </td>
+                    <td>{talukNameById(scan.taluk_id)}</td>
+                    <td>
+                      <span
+                        className={`status-tag ${
+                          scan.predicted_class === 'Healthy'
+                            ? 'status-tag--optimal'
+                            : 'status-tag--attention'
+                        }`}
+                      >
+                        {formatDiseaseClass(scan.predicted_class, t)}
+                      </span>
+                    </td>
+                    <td className="mono-num">
+                      {(Number(scan.confidence) * 100).toFixed(1)}%
+                    </td>
+                    <td className="mono-num">
+                      {Number(scan.green_pct).toFixed(1)}% /{' '}
+                      {Number(scan.chlorosis_pct).toFixed(1)}% /{' '}
+                      {Number(scan.necrosis_pct).toFixed(1)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

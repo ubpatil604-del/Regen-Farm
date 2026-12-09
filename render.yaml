@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: rfin-gadag-bengalgram-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SUPABASE_STORAGE_BUCKET
+        value: leaf-images
+      - key: DATA_DIR
+        value: ./data
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MYMEMORY_EMAIL
+        sync: false
