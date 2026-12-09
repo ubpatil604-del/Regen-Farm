@@ -21,7 +21,8 @@ from app.services.translator import localize_leaf_response
 
 router = APIRouter(prefix="/api/disease", tags=["disease"])
 _TALUK_ADAPTER = TypeAdapter(TalukId)
-MAX_LEAF_UPLOAD_BYTES = 5 * 1024 * 1024
+# Kept at 4 MB so multipart uploads stay cleanly beneath Vercel Functions' 4.5 MB body cap.
+MAX_LEAF_UPLOAD_BYTES = 4 * 1024 * 1024
 
 _CONTENT_TYPE_EXT = {
     "image/jpeg": "jpg",
@@ -65,7 +66,7 @@ async def analyze_leaf_scan(
     if len(image_bytes) > MAX_LEAF_UPLOAD_BYTES:
         raise HTTPException(
             status_code=413,
-            detail="Uploaded image exceeds the 5 MB maximum limit.",
+            detail="Uploaded image exceeds the 4 MB maximum limit.",
         )
 
     content_type = (file.content_type or "image/jpeg").lower()

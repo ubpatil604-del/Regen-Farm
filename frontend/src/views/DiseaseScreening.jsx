@@ -12,7 +12,7 @@ import {
   REFERENCE_LEAF_SAMPLES,
 } from '../utils/referenceLeafSamples';
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
 
 const CONDITION_MATRIX_KEYS = [
@@ -240,7 +240,7 @@ export function DiseaseScreening() {
               {t('disease.uploadPanelTitle')}
             </h3>
             <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
-              JPG / PNG ≤ 5 MB
+              JPG / PNG ≤ 4 MB
             </span>
           </div>
 

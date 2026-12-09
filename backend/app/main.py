@@ -63,6 +63,15 @@ def create_app() -> FastAPI:
     ) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": str(exc)})
 
+    @application.get("/", include_in_schema=False)
+    async def root_status() -> dict[str, str]:
+        return {
+            "service": "RFIN Gadag Bengal Gram Workbench API",
+            "status": "ok",
+            "health": "/api/health",
+            "docs": "/docs",
+        }
+
     application.include_router(health.router)
     application.include_router(overview.router)
     application.include_router(weather.router)

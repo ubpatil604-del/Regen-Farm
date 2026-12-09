@@ -134,13 +134,18 @@ npm run build
 
 ---
 
-## 3. Production Deployment (Render / Railway + Vercel)
+## 3. Production Deployment (Vercel Full-Stack / Render)
 
-### Step A — Deploy Backend (Render or Railway)
+### Live Production Endpoints (Vercel + Cloud Supabase `ap-south-1`)
+- **Frontend:** `https://rfin-gadag-bengalgram.vercel.app`
+- **Backend API:** `https://rfin-gadag-bengalgram-api.vercel.app` (Health: `/api/health`, Docs: `/docs`)
 
-1. Push this repository to GitHub (or select **New + -> Blueprint** in Render using the root `render.yaml` which pre-configures `rfin-gadag-bengalgram-api` automatically!).
-2. If configuring manually: connect your repository with **Root Directory** set to `backend` and choose either **Docker** (`backend/Dockerfile`) or **Python Web Service** (`backend/Procfile`: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
-3. Configure Environment Variables in Render/Railway (never commit `.env` files):
+### Step A — Deploy Backend (Vercel Python or Render / Railway)
+
+- **Vercel Python (`backend/vercel.json`):** Configured for `framework: "fastapi"` on Fluid Compute in Mumbai (`bom1`), matching Supabase `ap-south-1` (`backend/.vercelignore` excludes `.venv`, `.env*`, and tests; leaf uploads are capped at `4 MB` to fit Vercel Functions' `4.5 MB` body limit). Deploy from `backend/` using `vercel deploy --prod`.
+- **Render / Railway (`render.yaml`):** Push this repository to GitHub (or select **New + -> Blueprint** in Render using the root `render.yaml` which pre-configures `rfin-gadag-bengalgram-api`), or set **Root Directory** to `backend` with Docker (`backend/Dockerfile`) / `backend/Procfile` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
+
+Configure these environment variables on your backend host (never commit `.env` files):
    - `APP_ENV=production`
    - `SUPABASE_URL=https://your-project-ref.supabase.co`
    - `SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>`
@@ -148,11 +153,12 @@ npm run build
    - `OPENWEATHER_API_KEY=<optional-openweathermap-key>` *(leave unset to use built-in keyless Open-Meteo live weather)*
    - `GEMINI_API_KEY=<optional-gemini-vision-key>` *(recommended for accurate Bengal gram vs other-crop verification; falls back to OpenCV HSV foliage check when blank)*
    - `ALLOWED_ORIGINS=https://your-vercel-app.vercel.app` *(exact HTTPS origin, no trailing slash)*
-4. Verify `GET https://your-backend-domain/api/health` returns `supabase_connected: true`.
+
+Verify `GET https://your-backend-domain/api/health` returns `supabase_connected: true`.
 
 ### Step B — Deploy Frontend (Vercel)
 
-1. Import the repository into Vercel with **Root Directory** set to `frontend` (`frontend/vercel.json` handles React Router SPA rewrites and immutable `/assets/*` caching).
+1. Deploy from `frontend/` (`vercel deploy --prod`) or import the repository into Vercel with **Root Directory** set to `frontend` (`frontend/vercel.json` handles React Router SPA rewrites and immutable `/assets/*` caching).
 2. Configure Environment Variables in Vercel:
    - `VITE_API_BASE_URL=https://your-backend-domain` *(no trailing slash)*
    - `VITE_SUPABASE_URL=https://your-project-ref.supabase.co`
