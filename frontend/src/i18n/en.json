@@ -522,6 +522,14 @@
     "onboardingSaveFailed": "Could not save taluk profile. Please retry.",
     "completeTalukSetup": "Select Gadag taluk",
     "guestSessionLabel": "Optional Farmer Account",
-    "farmerDefaultName": "Gadag Farmer"
+    "farmerDefaultName": "Gadag Farmer",
+    "tabSignIn": "Sign In",
+    "tabRegister": "Register",
+    "swapToRegister": "Swap to Register",
+    "swapToSignIn": "Swap to Sign In",
+    "mandatoryBadge": "SIGN IN REQUIRED",
+    "mandatoryNote": "Sign in or create a Gadag farmer account to access the RFIN operational workbench.",
+    "sessionChecking": "Checking farmer session...",
+    "googleProviderDisabled": "Google Sign-In is currently disabled in Supabase Dashboard (project {{ref}}). Enable Google under Authentication -> Sign In / Providers with your Google OAuth Client ID & Secret, or use Email & Password below."
   }
 }

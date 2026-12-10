@@ -522,6 +522,14 @@
     "onboardingSaveFailed": "ತಾಲೂಕು ಪ್ರೊಫೈಲ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "completeTalukSetup": "ಗದಗ ತಾಲೂಕು ಆಯ್ಕೆ ಮಾಡಿ",
     "guestSessionLabel": "ಐಚ್ಛಿಕ ರೈತ ಖಾತೆ",
-    "farmerDefaultName": "ಗದಗ ರೈತ"
+    "farmerDefaultName": "ಗದಗ ರೈತ",
+    "tabSignIn": "ಸೈನ್ ಇನ್",
+    "tabRegister": "ನೋಂದಣಿ (Register)",
+    "swapToRegister": "ನೋಂದಣಿಗೆ ಬದಲಿಸಿ",
+    "swapToSignIn": "ಸೈನ್ ಇನ್‌ಗೆ ಬದಲಿಸಿ",
+    "mandatoryBadge": "ಲಾಗಿನ್ ಕಡ್ಡಾಯ",
+    "mandatoryNote": "RFIN ಗದಗ ಕಡಲೆ ಕಾರ್ಯಕ್ಷೇತ್ರವನ್ನು ಬಳಸಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಆಗಿ ಅಥವಾ ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ.",
+    "sessionChecking": "ರೈತರ ಸೆಷನ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
+    "googleProviderDisabled": "Supabase ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ (project {{ref}}) ಗೂಗಲ್ ಲಾಗಿನ್ ಸದ್ಯಕ್ಕೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ. ದಯವಿಟ್ಟು Authentication -> Providers -> Google ನಲ್ಲಿ Client ID & Secret ಸೇರಿಸಿ ಸಕ್ರಿಯಗೊಳಿಸಿ, ಅಥವಾ ಕೆಳಗಿನ ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ."
   }
 }

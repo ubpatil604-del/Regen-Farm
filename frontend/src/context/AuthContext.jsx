@@ -1,6 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchAccountMe, updateAccountMe } from '../api/client';
-import { isSupabaseAuthConfigured, supabase } from '../lib/supabase';
+import {
+  checkGoogleOAuthEnabled,
+  isSupabaseAuthConfigured,
+  supabase,
+  supabaseProjectRef,
+} from '../lib/supabase';
 import { useApp } from './AppContext';
 
 const POST_AUTH_REDIRECT_KEY = 'post_auth_redirect';
@@ -170,9 +175,25 @@ export function AuthProvider({ children }) {
 
   const signInWithGoogle = useCallback(async (redirectPath = '/advisory') => {
     if (!supabase) {
-      return { error: { message: 'Supabase Auth is not configured in frontend/.env.' } };
+      return { error: { code: 'not_configured', message: 'Supabase Auth is not configured in frontend/.env.' } };
     }
     setAuthError('');
+
+    // Verify Google provider is enabled in Supabase before redirecting out of the app
+    const status = await checkGoogleOAuthEnabled();
+    if (status.enabled === false) {
+      const msg = `Google sign-in is not yet enabled on Supabase project "${supabaseProjectRef || 'current'}". Enable the Google provider in Supabase Dashboard -> Authentication -> Providers with your Google Client ID & Secret, or sign in / register with Email below.`;
+      setAuthError(msg);
+      return {
+        data: null,
+        error: {
+          code: 'google_provider_disabled',
+          projectRef: supabaseProjectRef,
+          message: msg,
+        },
+      };
+    }
+
     try {
       window.sessionStorage.setItem(
         POST_AUTH_REDIRECT_KEY,
