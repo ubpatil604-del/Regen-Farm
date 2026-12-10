@@ -5,6 +5,10 @@ import { MobileNav } from './components/MobileNav';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { AppProvider, useApp } from './context/AppContext';
+import { AuthProvider } from './context/AuthContext';
+import { AuthCallback } from './views/Auth/AuthCallback';
+import { SignIn } from './views/Auth/SignIn';
+import { SignUp } from './views/Auth/SignUp';
 import { DiseaseScreening } from './views/DiseaseScreening';
 import { DistrictOverview } from './views/DistrictOverview';
 import { FieldLog } from './views/FieldLog';
@@ -85,6 +89,9 @@ function WorkbenchShell() {
             <Route path="/disease" element={<DiseaseScreening />} />
             <Route path="/market" element={<MarketLedger />} />
             <Route path="/logs" element={<FieldLog />} />
+            <Route path="/signin" element={<SignIn />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
@@ -99,7 +106,9 @@ export function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <WorkbenchShell />
+        <AuthProvider>
+          <WorkbenchShell />
+        </AuthProvider>
       </AppProvider>
     </BrowserRouter>
   );

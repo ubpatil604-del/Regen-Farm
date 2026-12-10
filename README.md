@@ -165,3 +165,28 @@ Verify `GET https://your-backend-domain/api/health` returns `supabase_connected:
    - `VITE_SUPABASE_ANON_KEY=<your-anon-key>`
    - `VITE_SUPABASE_LEAF_BUCKET=leaf-images`
 3. Deploy and confirm `ALLOWED_ORIGINS` on your backend matches the exact live Vercel URL (including any custom domain).
+
+---
+
+## Google OAuth (`Continue with Google`) Configuration Checklist
+
+Complete these one-time dashboard steps so PKCE Google Sign-In works in both local dev (`http://localhost:5173`) and live Vercel production (`https://rfin-gadag-bengalgram.vercel.app`):
+
+### 1. Google Cloud Console (`APIs & Services -> Credentials`)
+1. Configure the **OAuth Consent Screen** (`External`), add your app name (`RFIN Gadag Bengal Gram`), support email, and scopes (`openid`, `email`, `profile`).
+2. Create an **OAuth 2.0 Client ID** (`Application type: Web application`).
+3. Under **Authorized JavaScript origins**, add:
+   - `http://localhost:5173`
+   - `https://rfin-gadag-bengalgram.vercel.app` *(plus any custom domain)*
+4. Under **Authorized redirect URIs**, add your Supabase Auth callback endpoint:
+   - `https://scjqyxxfhwvvckkotivy.supabase.co/auth/v1/callback` *(replace with `<YOUR_SUPABASE_URL>/auth/v1/callback`)*
+5. Copy the generated **Client ID** and **Client Secret**.
+
+### 2. Supabase Dashboard (`Authentication`)
+1. Go to **Authentication -> Sign In / Providers -> Google**, toggle **Enable Sign in with Google**, and paste the Google **Client ID** and **Client Secret**.
+2. Go to **Authentication -> URL Configuration**:
+   - **Site URL:** `https://rfin-gadag-bengalgram.vercel.app`
+   - **Redirect URLs:** add both:
+     - `http://localhost:5173/auth/callback`
+     - `https://rfin-gadag-bengalgram.vercel.app/auth/callback`
+3. Confirm migrations [003_farmer_accounts.sql](supabase/migrations/003_farmer_accounts.sql) and [004_google_oauth_profile.sql](supabase/migrations/004_google_oauth_profile.sql) are applied so `farmer_accounts` and `handle_new_user()` capture Google `full_name`, `avatar_url`, and trigger first-time Gadag taluk onboarding cleanly.

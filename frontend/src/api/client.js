@@ -22,6 +22,7 @@ export async function apiRequest(path, options = {}) {
     headers = {},
     timeoutMs = DEFAULT_TIMEOUT_MS,
     signal: externalSignal,
+    token = null,
   } = options;
 
   const baseUrl = getApiBaseUrl();
@@ -41,6 +42,9 @@ export async function apiRequest(path, options = {}) {
   }
 
   const requestHeaders = { ...headers };
+  if (token) {
+    requestHeaders.Authorization = `Bearer ${token}`;
+  }
   let requestBody = body;
 
   if (body && !(body instanceof FormData) && typeof body !== 'string') {
@@ -131,6 +135,14 @@ export function translateTexts(texts, targetLang = 'kn', options = {}) {
 
 export function fetchHealth(options = {}) {
   return apiGet('/api/health', options);
+}
+
+export function fetchAccountMe(token, options = {}) {
+  return apiGet('/api/account/me', { ...options, token });
+}
+
+export function updateAccountMe(payload, token, options = {}) {
+  return apiPatch('/api/account/me', payload, { ...options, token });
 }
 
 export function generateAdvisory(payload, options = {}) {

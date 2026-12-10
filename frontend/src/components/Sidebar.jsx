@@ -1,14 +1,17 @@
-import { useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import {
   ClipboardList,
   LayoutGrid,
+  LogIn,
+  LogOut,
   Microscope,
   Sprout,
   TrendingUp,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/', labelKey: 'nav.overview', Icon: LayoutGrid, end: true },
@@ -19,7 +22,39 @@ const NAV_ITEMS = [
 ];
 
 export function Sidebar({ isOpen, onClose }) {
-  const { lang, selectedTalukRecord, isCalcareousRisk, t } = useApp();
+  const { lang, lowBandwidth, taluksList, selectedTalukRecord, isCalcareousRisk, t } = useApp();
+  const { isAuthenticated, user, accountProfile, signOut } = useAuth();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const displayName =
+    accountProfile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    (user?.email ? user.email.split('@')[0] : '') ||
+    t('auth.farmerDefaultName');
+
+  const avatarUrl =
+    !lowBandwidth && !avatarFailed
+      ? accountProfile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''
+      : '';
+
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || 'GF';
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [accountProfile?.avatar_url, user?.id]);
+
+  const defaultTalukObj = taluksList.find((tk) => tk.id === accountProfile?.default_taluk_id);
+  const accountTalukLabel = defaultTalukObj
+    ? lang === 'kn'
+      ? defaultTalukObj.name_kn
+      : defaultTalukObj.name_en
+    : '';
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -84,6 +119,69 @@ export function Sidebar({ isOpen, onClose }) {
         </div>
 
         <footer className="sidebar-footer">
+          <div className="sidebar-account-box">
+            {isAuthenticated ? (
+              <>
+                <div className="sidebar-account-row">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      className="sidebar-avatar-img"
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarFailed(true)}
+                    />
+                  ) : (
+                    <span className="sidebar-avatar-initials mono-num" aria-hidden="true">
+                      {initials}
+                    </span>
+                  )}
+                  <div className="sidebar-account-meta">
+                    <span className="sidebar-account-name">{displayName}</span>
+                    <span className="sidebar-account-sub">
+                      {accountProfile?.onboarding_completed === false ? (
+                        <Link to="/auth/callback" onClick={onClose} className="auth-inline-link">
+                          {t('auth.completeTalukSetup')}
+                        </Link>
+                      ) : (
+                        accountTalukLabel || user?.email || ''
+                      )}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="sidebar-auth-btn"
+                  onClick={() => signOut()}
+                >
+                  <LogOut size={13} aria-hidden="true" />
+                  <span>{t('auth.signOutBtn')}</span>
+                </button>
+              </>
+            ) : (
+              <div className="sidebar-guest-box">
+                <div className="sidebar-account-sub">{t('auth.guestSessionLabel')}</div>
+                <div className="sidebar-guest-actions">
+                  <Link
+                    to="/signin"
+                    onClick={onClose}
+                    className="sidebar-auth-link"
+                  >
+                    <LogIn size={13} aria-hidden="true" />
+                    <span>{t('auth.signInBtn')}</span>
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={onClose}
+                    className="sidebar-auth-link"
+                  >
+                    <span>{t('auth.signUpShort')}</span>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="sidebar-active-context">
             <span className="sidebar-context-taluk">{activeTalukLabel}</span>
             <span

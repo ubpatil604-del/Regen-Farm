@@ -2770,3 +2770,227 @@ html[data-low-bandwidth='true'] *::after {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   Auth Upgrade 1 & 2: Hairline Email + Google OAuth Cards & Sidebar Account
+   ============================================================================ */
+
+.google-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  background-color: #ffffff;
+  border: 1px solid #e2e5ea;
+  border-radius: 2px;
+  color: #111827;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.google-auth-btn:hover:not(:disabled) {
+  background-color: #f7f8fa;
+  border-color: #cbd5e1;
+}
+
+.google-auth-btn:focus-visible {
+  outline: 2px solid #14532d;
+  outline-offset: 2px;
+}
+
+.google-auth-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.auth-page-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 8px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: #ffffff;
+  border: 1px solid #e2e5ea;
+  border-radius: 2px;
+}
+
+.auth-card-header {
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid #e2e5ea;
+  background-color: #f7f8fa;
+}
+
+.auth-card-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: #e2e5ea;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e5ea;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.auth-inline-link {
+  color: var(--accent-green);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.auth-inline-link:focus-visible {
+  outline: 2px solid #14532d;
+  outline-offset: 2px;
+}
+
+.sidebar-account-box {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-account-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sidebar-avatar-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.sidebar-avatar-initials {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: #f7f8fa;
+  border: 1px solid #e2e5ea;
+  color: #111827;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.sidebar-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar-account-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-account-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  background-color: #ffffff;
+  border: 1px solid #e2e5ea;
+  border-radius: 2px;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sidebar-auth-btn:hover {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.sidebar-guest-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-guest-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.sidebar-auth-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  background-color: #ffffff;
+  border: 1px solid #e2e5ea;
+  border-radius: 2px;
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sidebar-auth-link:hover {
+  border-color: #14532d;
+  color: #14532d;
+}

@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.db import SupabaseNotConfiguredError
 from app.routers import (
+    account,
     advisory,
     disease,
     field_logs,
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
         }
 
     application.include_router(health.router)
+    application.include_router(account.router)
     application.include_router(overview.router)
     application.include_router(weather.router)
     application.include_router(translate.router)
