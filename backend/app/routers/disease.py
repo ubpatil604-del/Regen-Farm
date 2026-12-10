@@ -12,7 +12,11 @@ from supabase import Client
 from app.config import get_settings
 from app.db import get_db
 from app.schemas.common import TalukId, normalize_taluk_id
-from app.schemas.disease import LeafScanHistoryRow, LeafScanResponse
+from app.schemas.disease import (
+    CaptureSource,
+    LeafScanHistoryRow,
+    LeafScanResponse,
+)
 from app.schemas.translate import SupportedLang
 from app.services.dataset_loader import get_dataset_context
 from app.services.leaf_classifier import analyze_leaf_image
@@ -21,6 +25,7 @@ from app.services.translator import localize_leaf_response
 
 router = APIRouter(prefix="/api/disease", tags=["disease"])
 _TALUK_ADAPTER = TypeAdapter(TalukId)
+_CAPTURE_SOURCE_ADAPTER = TypeAdapter(CaptureSource)
 # Kept at 4 MB so multipart uploads stay cleanly beneath Vercel Functions' 4.5 MB body cap.
 MAX_LEAF_UPLOAD_BYTES = 4 * 1024 * 1024
 
@@ -40,10 +45,31 @@ def _extract_public_url(raw: object) -> str:
     return str(raw)
 
 
+def _insert_leaf_scan_resilient(
+    db: Client,
+    full_payload: dict[str, object],
+    core_payload: dict[str, object],
+) -> list[dict]:
+    """Persist full Phase 5B columns, falling back to core columns if DB migration 002 is pending."""
+    try:
+        res = db.table("leaf_scans").insert(full_payload).execute()
+        return res.data or []
+    except Exception as exc:
+        msg = str(exc).lower()
+        if any(
+            token in msg
+            for token in ("pgrst204", "42703", "does not exist", "schema cache", "column")
+        ):
+            res = db.table("leaf_scans").insert(core_payload).execute()
+            return res.data or []
+        raise
+
+
 @router.post("/analyze", response_model=LeafScanResponse)
 async def analyze_leaf_scan(
     file: UploadFile = File(...),
     taluk_id: str = Form(...),
+    capture_source: str = Form(default="upload"),
     lang: SupportedLang = Query(default="en", description="Response language: 'en' or 'kn'"),
     db: Client = Depends(get_db),
 ) -> LeafScanResponse:
@@ -56,6 +82,16 @@ async def analyze_leaf_scan(
                 f"Invalid taluk_id '{taluk_id}'. Must be one of Gadag District's 7 taluks: "
                 "gadag, rona, nargund, shirahatti, mundaragi, gajendragad, lakshmeshwar."
             ),
+        )
+
+    try:
+        valid_source: CaptureSource = _CAPTURE_SOURCE_ADAPTER.validate_python(
+            (capture_source or "upload").strip().lower()
+        )
+    except ValidationError:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid capture_source. Must be one of: camera, upload, sample.",
         )
 
     fetch_taluk_by_id(db, valid_taluk)
@@ -93,6 +129,7 @@ async def analyze_leaf_scan(
             scan_id=None,
             persisted=False,
             taluk_id=valid_taluk,
+            capture_source=valid_source,
             image_url=None,
             is_bengal_gram=False,
             bengal_gram_confidence=analysis.bengal_gram_confidence,
@@ -113,13 +150,17 @@ async def analyze_leaf_scan(
             limitations=analysis.limitations,
             recommended_actions=analysis.recommended_actions,
             disease_info=analysis.disease_info,
+            xai=None,
+            organic_protocol=None,
             kvk_referral_recommended=False,
             created_at=now_iso,
         )
         return localize_leaf_response(rejected_resp, lang=lang, settings=get_settings())
 
     ext = _CONTENT_TYPE_EXT.get(content_type, "png")
-    object_path = f"scans/{valid_taluk}/{datetime.now(timezone.utc).strftime('%Y%m%d')}_{uuid.uuid4().hex}.{ext}"
+    scan_hex = uuid.uuid4().hex
+    date_tag = datetime.now(timezone.utc).strftime("%Y%m%d")
+    object_path = f"scans/{valid_taluk}/{date_tag}_{scan_hex}.{ext}"
     bucket_name = get_settings().supabase_storage_bucket
 
     storage_bucket = db.storage.from_(bucket_name)
@@ -130,7 +171,20 @@ async def analyze_leaf_scan(
     )
     public_url = _extract_public_url(storage_bucket.get_public_url(object_path))
 
-    scan_insert = {
+    heatmap_url: Optional[str] = None
+    if analysis.xai_result is not None and analysis.xai_result.heatmap_png_bytes:
+        heatmap_path = f"heatmaps/{valid_taluk}/{date_tag}_{scan_hex}.png"
+        try:
+            storage_bucket.upload(
+                path=heatmap_path,
+                file=analysis.xai_result.heatmap_png_bytes,
+                file_options={"content-type": "image/png"},
+            )
+            heatmap_url = _extract_public_url(storage_bucket.get_public_url(heatmap_path))
+        except Exception:
+            heatmap_url = None
+
+    core_insert = {
         "taluk_id": valid_taluk,
         "image_url": public_url,
         "predicted_class": analysis.predicted_class,
@@ -140,16 +194,37 @@ async def analyze_leaf_scan(
         "necrosis_pct": analysis.necrosis_pct,
         "recommended_actions": analysis.recommended_actions,
     }
-    scan_res = db.table("leaf_scans").insert(scan_insert).execute()
-    scan_rows = scan_res.data or []
+    full_insert = {
+        **core_insert,
+        "capture_source": valid_source,
+        "heatmap_url": heatmap_url,
+        "xai_method": analysis.xai_result.method if analysis.xai_result else None,
+        "xai_explanation_en": analysis.xai_result.explanation_en if analysis.xai_result else None,
+        "xai_explanation_kn": analysis.xai_result.explanation_kn if analysis.xai_result else None,
+        "attention_regions": analysis.xai_result.attention_regions if analysis.xai_result else [],
+        "organic_protocol": (
+            analysis.organic_protocol_en.model_dump() if analysis.organic_protocol_en else {}
+        ),
+    }
+
+    scan_rows = _insert_leaf_scan_resilient(db, full_insert, core_insert)
     if not scan_rows:
         raise HTTPException(status_code=500, detail="Failed to persist leaf_scan to Supabase.")
 
     row = scan_rows[0]
+    xai_payload = (
+        analysis.xai_result.to_schema(lang=lang, heatmap_url=heatmap_url)
+        if analysis.xai_result
+        else None
+    )
+    organic_payload = (
+        analysis.organic_protocol_kn if lang == "kn" else analysis.organic_protocol_en
+    )
     accepted_resp = LeafScanResponse(
         scan_id=str(row["id"]),
         persisted=True,
         taluk_id=valid_taluk,
+        capture_source=valid_source,
         image_url=public_url,
         is_bengal_gram=True,
         bengal_gram_confidence=analysis.bengal_gram_confidence,
@@ -170,10 +245,17 @@ async def analyze_leaf_scan(
         limitations=analysis.limitations,
         recommended_actions=analysis.recommended_actions,
         disease_info=analysis.disease_info,
+        xai=xai_payload,
+        organic_protocol=organic_payload,
         kvk_referral_recommended=analysis.kvk_referral_recommended,
         created_at=str(row.get("created_at") or now_iso),
     )
-    return localize_leaf_response(accepted_resp, lang=lang, settings=get_settings())
+    return localize_leaf_response(
+        accepted_resp,
+        lang=lang,
+        settings=get_settings(),
+        prelocalized_xai_and_organic=True,
+    )
 
 
 @router.get("/scans", response_model=list[LeafScanHistoryRow])

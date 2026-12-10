@@ -2,10 +2,53 @@
 
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.schemas.common import LeafDiagnosisLabel, TalukId
+
+CaptureSource = Literal["camera", "upload", "sample"]
+XAIMethod = Literal["gradcam_mobilenetv2", "opencv_lesion_saliency"]
+
+
+class AttentionRegion(BaseModel):
+    region: str
+    label: str
+    intensity: float = Field(..., ge=0.0, le=1.0)
+    symptom: str
+    bbox_pct: Optional[list[int]] = None
+
+
+class XAIEvidenceMetric(BaseModel):
+    label: str
+    value: str
+
+
+class XAIExplanation(BaseModel):
+    method: XAIMethod
+    method_label: str
+    heatmap_url: Optional[str] = None
+    heatmap_base64: Optional[str] = None
+    explanation: str
+    uncertainty_note: str
+    evidence_metrics: list[XAIEvidenceMetric] = Field(default_factory=list)
+    attention_regions: list[AttentionRegion] = Field(default_factory=list)
+
+
+class OrganicProtocolSection(BaseModel):
+    title: str
+    summary: str
+    steps: list[str] = Field(default_factory=list)
+
+
+class OrganicTreatmentProtocol(BaseModel):
+    is_organic_only: bool = True
+    target_condition: str
+    summary_banner: str
+    containment: OrganicProtocolSection
+    bio_inputs: OrganicProtocolSection
+    soil_water_rule: OrganicProtocolSection
+    next_season_prevention: OrganicProtocolSection
 
 
 class DiseaseClinicalInfo(BaseModel):
@@ -23,6 +66,7 @@ class LeafScanResponse(BaseModel):
     scan_id: Optional[str] = None
     persisted: bool = True
     taluk_id: TalukId
+    capture_source: CaptureSource = "upload"
     image_url: Optional[str] = None
     is_bengal_gram: bool = True
     bengal_gram_confidence: float = Field(default=0.85, ge=0.0, le=1.0)
@@ -47,6 +91,8 @@ class LeafScanResponse(BaseModel):
     limitations: str
     recommended_actions: list[str]
     disease_info: DiseaseClinicalInfo
+    xai: Optional[XAIExplanation] = None
+    organic_protocol: Optional[OrganicTreatmentProtocol] = None
     kvk_referral_recommended: bool
     created_at: str
 
@@ -54,7 +100,14 @@ class LeafScanResponse(BaseModel):
 class LeafScanHistoryRow(BaseModel):
     id: str
     taluk_id: TalukId
+    capture_source: Optional[CaptureSource] = "upload"
     image_url: str
+    heatmap_url: Optional[str] = None
+    xai_method: Optional[str] = None
+    xai_explanation_en: Optional[str] = None
+    xai_explanation_kn: Optional[str] = None
+    attention_regions: Optional[list[dict[str, Any]]] = Field(default_factory=list)
+    organic_protocol: Optional[dict[str, Any]] = None
     predicted_class: LeafDiagnosisLabel
     confidence: float = Field(..., ge=0.0, le=1.0)
     green_pct: float = Field(..., ge=0.0, le=100.0)

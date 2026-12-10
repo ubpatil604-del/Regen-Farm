@@ -148,13 +148,14 @@ export function toggleAdvisoryKvkReview(advisoryId, kvkReviewRequested, options 
 }
 
 export function analyzeDiseaseScan(file, talukId, options = {}) {
-  const { lang = 'en', ...rest } = options;
+  const { lang = 'en', captureSource = 'upload', ...rest } = options;
   const formData = new FormData();
   formData.append('file', file);
   formData.append('taluk_id', talukId);
+  formData.append('capture_source', captureSource);
   const query = new URLSearchParams({ lang }).toString();
   return apiPost(`/api/disease/analyze?${query}`, formData, {
-    timeoutMs: 25000,
+    timeoutMs: 30000,
     ...rest,
   });
 }

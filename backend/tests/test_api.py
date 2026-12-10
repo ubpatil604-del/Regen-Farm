@@ -628,7 +628,10 @@ def test_disease_analyze_upload_and_segmentation(
     assert len(green_body["disease_info"]["precautions"]) >= 2
     assert green_body["green_pct"] > 90.0
     assert green_body["image_url"].startswith("https://example.supabase.co/storage/v1/object/public/leaf-images/")
-    assert len(fake_db.storage.objects) == 1
+    assert green_body["xai"]["heatmap_url"].startswith(
+        "https://example.supabase.co/storage/v1/object/public/leaf-images/heatmaps/"
+    )
+    assert len(fake_db.storage.objects) == 2
     assert len(fake_db.tables["leaf_scans"]) == 1
 
     # 2. Yellow chlorosis leaf -> Fusarium Wilt
@@ -1238,3 +1241,87 @@ def test_two_stage_onnx_crop_gate_and_subclass_routing(
         "whole_plant",
     }
     assert len(fake_db.tables["leaf_scans"]) >= 1
+
+
+def test_xai_heatmap_camera_capture_and_organic_protocols(
+    client: TestClient,
+    fake_db: FakeSupabaseClient,
+) -> None:
+    """Verify Phase 5B capture_source validation, XAI heatmap rendering, and 100% organic remedies in EN/KN."""
+    import base64
+    import cv2
+    import numpy as np
+
+    wilt_png = _make_bengalgram_png("fusarium_wilt")
+
+    # 1. Invalid capture_source fails validation cleanly (422)
+    bad_src = client.post(
+        "/api/disease/analyze",
+        data={"taluk_id": "gadag", "capture_source": "drone"},
+        files={"file": ("camera_wilt.png", wilt_png, "image/png")},
+    )
+    assert bad_src.status_code == 422
+
+    # 2. Camera capture + Fusarium Wilt triggers XAI saliency & 100% organic bio-control protocol
+    resp_en = client.post(
+        "/api/disease/analyze?lang=en",
+        data={"taluk_id": "rona", "capture_source": "camera"},
+        files={"file": ("camera_capture.png", wilt_png, "image/png")},
+    )
+    assert resp_en.status_code == 200
+    body_en = resp_en.json()
+    assert body_en["capture_source"] == "camera"
+    assert body_en["predicted_class"] == "Fusarium Wilt"
+
+    xai = body_en["xai"]
+    assert xai is not None
+    assert xai["method"] == "opencv_lesion_saliency"
+    assert xai["heatmap_url"].endswith(".png")
+    assert xai["heatmap_base64"].startswith("data:image/png;base64,")
+    assert len(xai["evidence_metrics"]) == 3
+    assert len(xai["attention_regions"]) >= 1
+    assert "xylem" in xai["uncertainty_note"].lower()
+
+    # Decode PNG overlay and verify RGBA transparency + clinical amber/crimson palette (no blue/purple neon)
+    raw_png = base64.b64decode(xai["heatmap_base64"].split(",", 1)[1])
+    rgba = cv2.imdecode(np.frombuffer(raw_png, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+    assert rgba is not None and rgba.shape[2] == 4
+    active_px = rgba[rgba[:, :, 3] > 20]
+    assert active_px.shape[0] > 0
+    # BGR channels: red channel dominates blue channel on active stress pixels
+    assert float(np.mean(active_px[:, 2])) > float(np.mean(active_px[:, 0])) + 80.0
+
+    # Verify stored DB row captured Phase 5B fields
+    saved_row = fake_db.tables["leaf_scans"][-1]
+    assert saved_row["capture_source"] == "camera"
+    assert saved_row["xai_method"] == "opencv_lesion_saliency"
+    assert saved_row["xai_explanation_en"]
+    assert saved_row["xai_explanation_kn"]
+    assert len(saved_row["attention_regions"]) >= 1
+    assert saved_row["organic_protocol"]["is_organic_only"] is True
+
+    # Verify organic protocol never suggests synthetic fungicides
+    org_en = body_en["organic_protocol"]
+    assert org_en["is_organic_only"] is True
+    org_blob = json.dumps(org_en).lower()
+    assert "trichoderma" in org_blob
+    assert "pseudomonas fluorescens" in org_blob
+    assert "neem cake" in org_blob
+    assert "chlorothalonil" not in org_blob
+    assert "azoxystrobin" not in org_blob
+
+    # 3. Kannada mode (?lang=kn) returns localized XAI explanation & native Kannada organic remedies
+    blight_png = _make_bengalgram_png("ascochyta_mild")
+    resp_kn = client.post(
+        "/api/disease/analyze?lang=kn",
+        data={"taluk_id": "gadag", "capture_source": "sample"},
+        files={"file": ("ascochyta.png", blight_png, "image/png")},
+    )
+    assert resp_kn.status_code == 200
+    body_kn = resp_kn.json()
+    assert body_kn["capture_source"] == "sample"
+    assert body_kn["xai"]["explanation"] == fake_db.tables["leaf_scans"][-1]["xai_explanation_kn"]
+    org_kn_blob = json.dumps(body_kn["organic_protocol"], ensure_ascii=False)
+    assert "ಸ್ಯೂಡೋಮೊನಾಸ್" in org_kn_blob
+    assert "ಬೇವಿನ ಎಣ್ಣೆ" in org_kn_blob
+    assert "100% ಸಾವಯವ" in body_kn["organic_protocol"]["summary_banner"]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable, Literal, Optional
 
@@ -16,7 +16,9 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
 from app.schemas.common import LeafClass, LeafDiagnosisLabel
-from app.schemas.disease import DiseaseClinicalInfo
+from app.schemas.disease import DiseaseClinicalInfo, OrganicTreatmentProtocol
+from app.services.organic_remedies import build_organic_protocol
+from app.services.xai_heatmap import ComputedXAIResult, generate_xai_explanation
 
 logger = logging.getLogger("rfin.leaf_classifier")
 
@@ -52,7 +54,7 @@ _KVK_ACTION_CHECKLISTS: dict[LeafDiagnosisLabel, list[str]] = {
     "Ascochyta Blight": [
         "Inspect leaflets, petioles, stems, and pods under a hand lens for concentric dark-brown lesions dotted with black pycnidia specks.",
         "Halt overhead or evening irrigation immediately and weed dense rows to improve canopy ventilation.",
-        "Apply KVK Hulkoti protective fungicide spray (chlorothalonil 75 WP at 2 g/L or azoxystrobin + difenoconazole) before rainy/humid spells spread spores.",
+        "Apply KVK Hulkoti organic foliar spray (Pseudomonas fluorescens 5 g/L or Neem oil 1500 ppm 3 ml/L or Wettable Sulphur 2.5 g/L) early morning.",
         "Mark affected plot clearly and do NOT save seed from blighted stands for next Rabi sowing.",
     ],
     "Dry Root Rot": [
@@ -265,6 +267,9 @@ class LeafAnalysisResult:
     plant_part: Optional[str] = None
     plant_part_confidence: Optional[float] = None
     plant_part_probabilities: Optional[dict[str, float]] = None
+    xai_result: Optional[ComputedXAIResult] = None
+    organic_protocol_en: Optional[OrganicTreatmentProtocol] = None
+    organic_protocol_kn: Optional[OrganicTreatmentProtocol] = None
 
 
 @dataclass(frozen=True)
@@ -1002,9 +1007,45 @@ def analyze_leaf_image(
     content_type: str = "image/png",
     settings: Optional[Settings] = None,
 ) -> LeafAnalysisResult:
-    """Verify Bengal Gram subject eligibility (2-stage MobileNetV2 ONNX / morphology) & screen disease."""
+    """Verify Bengal Gram subject eligibility, screen foliar disease, and attach XAI & organic protocols."""
     cfg = settings or get_settings()
     bgr = _decode_image_bgr(image_bytes)
+    result = _classify_leaf_core(
+        image_bytes=image_bytes,
+        bgr=bgr,
+        model_path=model_path,
+        content_type=content_type,
+        cfg=cfg,
+    )
+    if not result.is_bengal_gram or result.predicted_class == "Not Bengal Gram":
+        return result
+
+    xai_result = generate_xai_explanation(
+        bgr=bgr,
+        predicted_class=result.predicted_class,
+        green_pct=result.green_pct,
+        chlorosis_pct=result.chlorosis_pct,
+        necrosis_pct=result.necrosis_pct,
+        model_path=model_path,
+    )
+    organic_en = build_organic_protocol(result.predicted_class, lang="en")
+    organic_kn = build_organic_protocol(result.predicted_class, lang="kn")
+    return replace(
+        result,
+        xai_result=xai_result,
+        organic_protocol_en=organic_en,
+        organic_protocol_kn=organic_kn,
+    )
+
+
+def _classify_leaf_core(
+    image_bytes: bytes,
+    bgr: np.ndarray,
+    model_path: Optional[Path],
+    content_type: str,
+    cfg: Settings,
+) -> LeafAnalysisResult:
+    """Internal Bengal Gram crop gate, Stage 2 plant-part routing, and disease classification."""
     metrics = _segment_leaf_hsv(bgr)
 
     # 0. Two-Stage MobileNetV2 ONNX Pipeline (Stage 1 crop gate -> Stage 2 subclass -> foliar screening)

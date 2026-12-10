@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, RefreshCw, Upload } from 'lucide-react';
+import { Camera, ChevronDown, ChevronRight, Eye, EyeOff, RefreshCw, Upload } from 'lucide-react';
 import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
+import { LiveCameraCapture } from '../components/LiveCameraCapture';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
 import { formatDiseaseClass, formatPlantPart } from '../i18n/domainLabels';
@@ -53,6 +54,8 @@ export function DiseaseScreening() {
   } = useApp();
 
   const fileInputRef = useRef(null);
+  const [inputMode, setInputMode] = useState('upload');
+  const [captureSource, setCaptureSource] = useState('upload');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [activeSampleId, setActiveSampleId] = useState('');
@@ -64,6 +67,8 @@ export function DiseaseScreening() {
   const [scanByLang, setScanByLang] = useState({});
   const [checkedSteps, setCheckedSteps] = useState({});
   const [showDossier, setShowDossier] = useState(false);
+  const [showHeatmap, setShowHeatmap] = useState(true);
+  const [heatmapOpacity, setHeatmapOpacity] = useState(75);
 
   const scanResult = scanByLang[lang] || scanByLang.en || null;
 
@@ -116,7 +121,7 @@ export function DiseaseScreening() {
     return () => controller.abort();
   }, [loadHistory]);
 
-  function validateAndStageFile(file, sampleId = '') {
+  function validateAndStageFile(file, sampleId = '', source = 'upload') {
     setValidationError('');
     setUploadError('');
 
@@ -139,20 +144,23 @@ export function DiseaseScreening() {
     setSelectedFile(file);
     setPreviewUrl(nextPreview);
     setActiveSampleId(sampleId);
+    setCaptureSource(source);
     return true;
   }
 
-  async function runUploadAnalysis(fileToUpload) {
+  async function runUploadAnalysis(fileToUpload, sourceOverride = captureSource) {
     if (!fileToUpload) return;
     setUploadError('');
     setIsAnalyzing(true);
     try {
       const result = await analyzeDiseaseScan(fileToUpload, selectedTalukRecord.id, {
         lang,
+        captureSource: sourceOverride,
       });
       setScanByLang({ [lang]: result });
       setCheckedSteps({});
       setShowDossier(false);
+      setShowHeatmap(true);
       if (result?.persisted !== false) {
         await loadHistory();
       }
@@ -166,7 +174,7 @@ export function DiseaseScreening() {
   function handleFileInputChange(event) {
     const file = event.target.files?.[0];
     if (file) {
-      validateAndStageFile(file, '');
+      validateAndStageFile(file, '', 'upload');
     }
     event.target.value = '';
   }
@@ -176,7 +184,15 @@ export function DiseaseScreening() {
     setIsDragOver(false);
     const file = event.dataTransfer?.files?.[0];
     if (file) {
-      validateAndStageFile(file, '');
+      validateAndStageFile(file, '', 'upload');
+    }
+  }
+
+  async function handleCameraCaptureFile(file, autoAnalyze) {
+    if (validateAndStageFile(file, '', 'camera')) {
+      if (autoAnalyze) {
+        await runUploadAnalysis(file, 'camera');
+      }
     }
   }
 
@@ -185,8 +201,8 @@ export function DiseaseScreening() {
     setUploadError('');
     try {
       const { file } = await createReferenceLeafFile(sampleId);
-      if (validateAndStageFile(file, sampleId)) {
-        await runUploadAnalysis(file);
+      if (validateAndStageFile(file, sampleId, 'sample')) {
+        await runUploadAnalysis(file, 'sample');
       }
     } catch (err) {
       setUploadError(err?.message || 'Failed to prepare reference sample.');
@@ -198,8 +214,8 @@ export function DiseaseScreening() {
     setUploadError('');
     try {
       const { file } = await createNonBengalGramSampleFile();
-      if (validateAndStageFile(file, 'non_bengalgram')) {
-        await runUploadAnalysis(file);
+      if (validateAndStageFile(file, 'non_bengalgram', 'sample')) {
+        await runUploadAnalysis(file, 'sample');
       }
     } catch (err) {
       setUploadError(err?.message || 'Failed to prepare non-Bengal-gram test sample.');
@@ -221,6 +237,22 @@ export function DiseaseScreening() {
 
   const totalChecklist = scanResult?.recommended_actions?.length || 0;
   const completedChecklist = Object.values(checkedSteps).filter(Boolean).length;
+
+  const formatSourceLabel = (src) => {
+    if (src === 'camera') return t('disease.sourceCamera');
+    if (src === 'sample') return t('disease.sourceSample');
+    return t('disease.sourceUpload');
+  };
+
+  const formatSymptomLabel = (sym) => {
+    if (sym === 'chlorosis') return t('disease.xaiSymptomChlorosis');
+    if (sym === 'necrosis') return t('disease.xaiSymptomNecrosis');
+    if (sym === 'edge_lesion') return t('disease.xaiSymptomEdge');
+    return t('disease.xaiSymptomHealthy');
+  };
+
+  const xaiOverlaySrc =
+    scanResult?.xai?.heatmap_base64 || scanResult?.xai?.heatmap_url || '';
 
   return (
     <div className="view-stack">
@@ -265,36 +297,68 @@ export function DiseaseScreening() {
               </select>
             </div>
 
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label={t('disease.dropTitle')}
-              className={`dropzone-box ${isDragOver ? 'is-dragover' : ''}`}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDragOver(true);
-              }}
-              onDragLeave={() => setIsDragOver(false)}
-              onDrop={handleDrop}
-            >
-              <Upload size={20} strokeWidth={1.75} aria-hidden="true" />
-              <span className="dropzone-title">{t('disease.dropTitle')}</span>
-              <span className="dropzone-sub">{t('disease.dropSub')}</span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png"
-                onChange={handleFileInputChange}
-                style={{ display: 'none' }}
-              />
+            <div className="intake-mode-tabs" role="tablist" aria-label={t('disease.uploadPanelTitle')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === 'upload'}
+                className={`intake-tab-btn ${inputMode === 'upload' ? 'is-active' : ''}`}
+                onClick={() => setInputMode('upload')}
+              >
+                <Upload size={14} aria-hidden="true" />
+                <span>{t('disease.modeUpload')}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={inputMode === 'camera'}
+                className={`intake-tab-btn ${inputMode === 'camera' ? 'is-active' : ''}`}
+                onClick={() => setInputMode('camera')}
+              >
+                <Camera size={14} aria-hidden="true" />
+                <span>{t('disease.modeCamera')}</span>
+              </button>
             </div>
+
+            {inputMode === 'camera' ? (
+              <LiveCameraCapture
+                disabled={isAnalyzing}
+                lowBandwidth={lowBandwidth}
+                onCaptureFile={handleCameraCaptureFile}
+                t={t}
+              />
+            ) : (
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label={t('disease.dropTitle')}
+                className={`dropzone-box ${isDragOver ? 'is-dragover' : ''}`}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragOver(true);
+                }}
+                onDragLeave={() => setIsDragOver(false)}
+                onDrop={handleDrop}
+              >
+                <Upload size={20} strokeWidth={1.75} aria-hidden="true" />
+                <span className="dropzone-title">{t('disease.dropTitle')}</span>
+                <span className="dropzone-sub">{t('disease.dropSub')}</span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={handleFileInputChange}
+                  style={{ display: 'none' }}
+                />
+              </div>
+            )}
 
             <div className="scope-rule-note">{t('disease.scopeRule')}</div>
 
@@ -607,22 +671,107 @@ export function DiseaseScreening() {
                       </div>
                     </div>
                   ) : (
-                    <img
-                      src={scanResult.image_url || previewUrl}
-                      alt={`Screened specimen — ${scanResult.predicted_class}`}
-                      className="diagnostic-image"
-                    />
+                    <>
+                      <div className="xai-image-stage">
+                        <img
+                          src={scanResult.image_url || previewUrl}
+                          alt={`Screened specimen — ${scanResult.predicted_class}`}
+                          className="xai-base-img"
+                        />
+                        {xaiOverlaySrc && (
+                          <img
+                            src={xaiOverlaySrc}
+                            alt={`XAI lesion saliency overlay — ${scanResult.predicted_class}`}
+                            className="xai-overlay-img"
+                            style={{ opacity: showHeatmap ? heatmapOpacity / 100 : 0 }}
+                          />
+                        )}
+                      </div>
+
+                      {xaiOverlaySrc && (
+                        <div className="xai-controls-bar">
+                          <div className="xai-controls-row">
+                            <button
+                              type="button"
+                              className="secondary-btn"
+                              style={{ padding: '4px 8px', fontSize: '11.5px', minHeight: '28px' }}
+                              onClick={() => setShowHeatmap((prev) => !prev)}
+                            >
+                              {showHeatmap ? (
+                                <EyeOff size={12} aria-hidden="true" />
+                              ) : (
+                                <Eye size={12} aria-hidden="true" />
+                              )}
+                              <span>
+                                {showHeatmap
+                                  ? t('disease.xaiHideOverlay')
+                                  : t('disease.xaiShowOverlay')}
+                              </span>
+                            </button>
+
+                            <label className="xai-slider-wrap">
+                              <span>{t('disease.xaiOpacity')}</span>
+                              <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                step={5}
+                                disabled={!showHeatmap}
+                                value={heatmapOpacity}
+                                onChange={(e) => setHeatmapOpacity(Number(e.target.value))}
+                                aria-label={t('disease.xaiOpacity')}
+                                style={{ width: '76px' }}
+                              />
+                              <span className="mono-num" style={{ minWidth: '34px' }}>
+                                {heatmapOpacity}%
+                              </span>
+                            </label>
+                          </div>
+
+                          <div className="xai-legend-row">
+                            <span className="xai-legend-item">
+                              <span
+                                className="xai-swatch"
+                                style={{ backgroundColor: '#D97706' }}
+                                aria-hidden="true"
+                              />
+                              <span>{t('disease.xaiLegendStress')}</span>
+                            </span>
+                            <span className="xai-legend-item">
+                              <span
+                                className="xai-swatch"
+                                style={{ backgroundColor: '#B91C1C' }}
+                                aria-hidden="true"
+                              />
+                              <span>{t('disease.xaiLegendPeak')}</span>
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
-                  {scanResult.image_url && (
-                    <a
-                      href={scanResult.image_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{ fontSize: '11px', color: 'var(--series-blue)' }}
-                    >
-                      {t('disease.openImage')}
-                    </a>
-                  )}
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                    {scanResult.image_url && (
+                      <a
+                        href={scanResult.image_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ fontSize: '11px', color: 'var(--series-blue)' }}
+                      >
+                        {t('disease.openImage')}
+                      </a>
+                    )}
+                    {scanResult.xai?.heatmap_url && (
+                      <a
+                        href={scanResult.xai.heatmap_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ fontSize: '11px', color: 'var(--series-blue)' }}
+                      >
+                        {t('disease.xaiOpenHeatmap')}
+                      </a>
+                    )}
+                  </div>
                 </div>
 
                 <div className="diagnostic-summary">
@@ -703,6 +852,69 @@ export function DiseaseScreening() {
                 </div>
               </div>
 
+              {/* Explainable AI (XAI) Reasoning & Visual Evidence */}
+              {scanResult.xai && (
+                <section className="xai-section-card" aria-label={t('disease.xaiTitle')}>
+                  <div className="xai-section-header">
+                    <h4 className="section-card-title">{t('disease.xaiTitle')}</h4>
+                    <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-secondary)' }}>
+                      {scanResult.xai.method_label}
+                    </span>
+                  </div>
+
+                  <p className="dossier-text">{scanResult.xai.explanation}</p>
+
+                  {scanResult.xai.evidence_metrics?.length > 0 && (
+                    <div className="xai-evidence-grid" aria-label={t('disease.xaiEvidenceTitle')}>
+                      {scanResult.xai.evidence_metrics.map((m) => (
+                        <div key={m.label} className="xai-evidence-cell">
+                          <span style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>{m.label}</span>
+                          <strong className="mono-num" style={{ fontSize: '14px' }}>
+                            {m.value}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {scanResult.xai.attention_regions?.length > 0 && (
+                    <div className="xai-regions-list" aria-label={t('disease.xaiRegionsTitle')}>
+                      {scanResult.xai.attention_regions.map((reg) => {
+                        const pct = Math.round(Number(reg.intensity) * 100);
+                        return (
+                          <div key={reg.region} className="xai-region-row">
+                            <span>
+                              <strong>{reg.label}</strong>{' '}
+                              <span style={{ color: 'var(--ink-muted)' }}>
+                                ({formatSymptomLabel(reg.symptom)})
+                              </span>
+                            </span>
+                            <div className="tissue-track">
+                              <div
+                                style={{
+                                  width: `${Math.min(100, pct)}%`,
+                                  height: '100%',
+                                  backgroundColor:
+                                    pct >= 60 ? '#B91C1C' : pct >= 30 ? '#D97706' : '#14532D',
+                                }}
+                              />
+                            </div>
+                            <span className="mono-num" style={{ fontWeight: 600 }}>
+                              {t('disease.xaiIntensity')}: {pct}%
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="dossier-box dossier-box--precautions" style={{ marginTop: 2 }}>
+                    <span className="dossier-label">{t('disease.xaiUncertaintyLabel')}</span>
+                    <p className="dossier-text">{scanResult.xai.uncertainty_note}</p>
+                  </div>
+                </section>
+              )}
+
               {/* Priority 1: Interactive KVK Hulkoti Action Checklist */}
               <div className="checklist-section">
                 <div className="checklist-header">
@@ -735,7 +947,92 @@ export function DiseaseScreening() {
                 </div>
               </div>
 
-              {/* Priority 2: Key Biosecurity Precautions */}
+              {/* Priority 2: 100% Organic & Regenerative Protocol */}
+              {scanResult.organic_protocol && (
+                <section className="organic-protocol-card" aria-label={t('disease.organicTitle')}>
+                  <div className="organic-protocol-header">
+                    <div>
+                      <h4 className="section-card-title" style={{ color: 'var(--accent-green)' }}>
+                        {t('disease.organicTitle')}
+                      </h4>
+                      <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                        {scanResult.organic_protocol.target_condition}
+                      </div>
+                    </div>
+                    <span className="status-tag status-tag--optimal">
+                      {t('disease.organicBadge')}
+                    </span>
+                  </div>
+
+                  <div className="organic-summary-strip">
+                    {scanResult.organic_protocol.summary_banner}
+                  </div>
+
+                  <div className="organic-grid">
+                    <div
+                      className={`organic-quadrant ${
+                        scanResult.predicted_class !== 'Healthy' ? 'organic-quadrant--alert' : ''
+                      }`}
+                    >
+                      <span className="dossier-label">
+                        {scanResult.organic_protocol.containment.title}
+                      </span>
+                      <p className="dossier-text" style={{ color: 'var(--ink-secondary)', fontSize: '12px' }}>
+                        {scanResult.organic_protocol.containment.summary}
+                      </p>
+                      <ul className="dossier-list">
+                        {scanResult.organic_protocol.containment.steps.map((st) => (
+                          <li key={st}>{st}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="organic-quadrant organic-quadrant--bio">
+                      <span className="dossier-label">
+                        {scanResult.organic_protocol.bio_inputs.title}
+                      </span>
+                      <p className="dossier-text" style={{ color: 'var(--ink-secondary)', fontSize: '12px' }}>
+                        {scanResult.organic_protocol.bio_inputs.summary}
+                      </p>
+                      <ul className="dossier-list">
+                        {scanResult.organic_protocol.bio_inputs.steps.map((st) => (
+                          <li key={st}>{st}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="organic-quadrant">
+                      <span className="dossier-label">
+                        {scanResult.organic_protocol.soil_water_rule.title}
+                      </span>
+                      <p className="dossier-text" style={{ color: 'var(--ink-secondary)', fontSize: '12px' }}>
+                        {scanResult.organic_protocol.soil_water_rule.summary}
+                      </p>
+                      <ul className="dossier-list">
+                        {scanResult.organic_protocol.soil_water_rule.steps.map((st) => (
+                          <li key={st}>{st}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="organic-quadrant">
+                      <span className="dossier-label">
+                        {scanResult.organic_protocol.next_season_prevention.title}
+                      </span>
+                      <p className="dossier-text" style={{ color: 'var(--ink-secondary)', fontSize: '12px' }}>
+                        {scanResult.organic_protocol.next_season_prevention.summary}
+                      </p>
+                      <ul className="dossier-list">
+                        {scanResult.organic_protocol.next_season_prevention.steps.map((st) => (
+                          <li key={st}>{st}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </section>
+              )}
+
+              {/* Priority 3: Key Biosecurity Precautions */}
               {scanResult.disease_info?.precautions?.length > 0 && (
                 <div className="disease-dossier-section" style={{ borderBottom: 'none', paddingTop: 0 }}>
                   <div className="dossier-box dossier-box--precautions">
@@ -933,6 +1230,7 @@ export function DiseaseScreening() {
               <thead>
                 <tr>
                   <th>{t('disease.colTime')}</th>
+                  <th>{t('disease.colSource')}</th>
                   <th>{t('disease.colImage')}</th>
                   <th>{t('overview.colTaluk')}</th>
                   <th>{t('disease.colPrediction')}</th>
@@ -946,20 +1244,36 @@ export function DiseaseScreening() {
                     <td className="mono-num" style={{ whiteSpace: 'nowrap' }}>
                       {formatScanTimestamp(scan.created_at)}
                     </td>
+                    <td className="mono-num" style={{ fontSize: '11.5px', whiteSpace: 'nowrap' }}>
+                      {formatSourceLabel(scan.capture_source)}
+                    </td>
                     <td>
                       {lowBandwidth ? (
                         <span className="mono-num" style={{ fontSize: '12px' }}>
                           {extractFilename(scan.image_url)}
                         </span>
                       ) : (
-                        <a href={scan.image_url} target="_blank" rel="noreferrer">
-                          <img
-                            src={scan.image_url}
-                            alt={scan.predicted_class}
-                            className="scan-thumb-sm"
-                            loading="lazy"
-                          />
-                        </a>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <a href={scan.image_url} target="_blank" rel="noreferrer">
+                            <img
+                              src={scan.image_url}
+                              alt={scan.predicted_class}
+                              className="scan-thumb-sm"
+                              loading="lazy"
+                            />
+                          </a>
+                          {scan.heatmap_url && (
+                            <a
+                              href={scan.heatmap_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mono-num"
+                              style={{ fontSize: '11px', color: 'var(--series-blue)' }}
+                            >
+                              XAI
+                            </a>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td>{talukNameById(scan.taluk_id)}</td>

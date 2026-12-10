@@ -17,6 +17,7 @@ from app.schemas.disease import LeafScanResponse
 from app.schemas.overview import OverviewResponse
 from app.schemas.translate import SupportedLang, TranslationProvider
 from app.schemas.weather import TalukWeatherSummary
+from app.services.organic_remedies import build_organic_protocol
 
 logger = logging.getLogger("rfin.translator")
 
@@ -137,6 +138,7 @@ _CURATED_EN_TO_KN: dict[str, str] = {
     "Record affected patch coordinates for next season: switch to wilt-resistant JG-11 or JAKI-9218 and rotate Kharif with sorghum or pearl millet.": "ಮುಂದಿನ ಹಂಗಾಮಿಗಾಗಿ ರೋಗಪೀಡಿತ ಭಾಗವನ್ನು ಗುರುತಿಸಿಕೊಳ್ಳಿ: ಸೊರಗು ನಿರೋಧಕ JG-11 ಅಥವಾ JAKI-9218 ತಳಿ ಬೆಳೆಯಿರಿ ಮತ್ತು ಮುಂಗಾರಿನಲ್ಲಿ ಜೋಳ/ಸಜ್ಜೆ ಬೆಳೆ ಪರಿವರ್ತನೆ ಮಾಡಿ.",
     "Inspect leaflets, petioles, stems, and pods under a hand lens for concentric dark-brown lesions dotted with black pycnidia specks.": "ಎಲೆ, ದಂಟು, ಕಾಂಡ ಮತ್ತು ಕಾಯಿಗಳ ಮೇಲೆ ಕಪ್ಪು ಚುಕ್ಕೆಗಳಿರುವ ಕಂದು ವರ್ತುಲ ಮಚ್ಚೆಗಳಿವೆಯೇ ಎಂದು ಪರೀಕ್ಷಿಸಿ.",
     "Halt overhead or evening irrigation immediately and weed dense rows to improve canopy ventilation.": "ಮೇಲಿನಿಂದ ನೀರು ಸಿಂಪರಣೆ ಅಥವಾ ಸಂಜೆ ನೀರಾವರಿ ತಕ್ಷಣ ನಿಲ್ಲಿಸಿ ಮತ್ತು ಗಾಳಿಯಾಡಲು ದಟ್ಟ ಕಳೆಗಳನ್ನು ತೆಗೆಯಿರಿ.",
+    "Apply KVK Hulkoti organic foliar spray (Pseudomonas fluorescens 5 g/L or Neem oil 1500 ppm 3 ml/L or Wettable Sulphur 2.5 g/L) early morning.": "ಬೆಳಗ್ಗೆ ಸ್ಯೂಡೋಮೊನಾಸ್ ಫ್ಲೋರೆಸೆನ್ಸ್ (5 ಗ್ರಾಂ/ಲೀ), ಬೇವಿನ ಎಣ್ಣೆ 1500 ppm (3 ಮಿ.ಲೀ/ಲೀ) ಅಥವಾ ಸಾವಯವ ವೆಟೇಬಲ್ ಸಲ್ಫರ್ (2.5 ಗ್ರಾಂ/ಲೀ) ಸಿಂಪಡಣೆ ಮಾಡಿ.",
     "Apply KVK Hulkoti protective fungicide spray (chlorothalonil 75 WP at 2 g/L or azoxystrobin + difenoconazole) before rainy/humid spells spread spores.": "ಮಳೆ ಅಥವಾ ಹೆಚ್ಚು ತೇವಾಂಶ ಹರಡುವ ಮುನ್ನ ಕೆವಿಕೆ ಹುಲಕೋಟಿ ಶಿಫಾರಸಿನಂತೆ ಕ್ಲೋರೋಥಲೋನಿಲ್ 75 WP (2 ಗ್ರಾಂ/ಲೀಟರ್) ಅಥವಾ ಅಜೋಕ್ಸಿಸ್ಟ್ರೋಬಿನ್ + ಡೈಫೆನೊಕೊನಜೋಲ್ ಸಿಂಪರಣೆ ಮಾಡಿ.",
     "Mark affected plot clearly and do NOT save seed from blighted plots for next Rabi sowing.": "ಬ್ಲೈಟ್ ರೋಗ ಬಂದ ತಾಕಿನ ಕಾಳುಗಳನ್ನು ಮುಂದಿನ ಬಿತ್ತನೆ ಬೀಜವಾಗಿ ಬಳಸಬೇಡಿ.",
     "Pull symptomatic plants gently to inspect the taproot for brittle shredded bark and minute black sclerotial specks.": "ಒಣಗಿದ ಗಿಡವನ್ನು ನಿಧಾನವಾಗಿ ಕಿತ್ತು ತಾಯಿಬೇರಿನ ತೊಗಟೆ ಸೀಳಿದೆಯೇ ಮತ್ತು ಕಪ್ಪು ಚುಕ್ಕೆಗಳಿವೆಯೇ ಪರೀಕ್ಷಿಸಿ.",
@@ -493,6 +495,7 @@ def localize_leaf_response(
     response: LeafScanResponse,
     lang: SupportedLang,
     settings: Optional[Settings] = None,
+    prelocalized_xai_and_organic: bool = False,
 ) -> LeafScanResponse:
     if lang != "kn":
         return response
@@ -507,6 +510,15 @@ def localize_leaf_response(
         (copy_res.disease_info, "favorable_conditions"),
         (copy_res.disease_info, "recovery_outlook"),
     ]
+    if copy_res.xai is not None and not prelocalized_xai_and_organic:
+        refs.append((copy_res.xai, "method_label"))
+        refs.append((copy_res.xai, "explanation"))
+        refs.append((copy_res.xai, "uncertainty_note"))
+        for metric in copy_res.xai.evidence_metrics:
+            refs.append((metric, "label"))
+        for reg in copy_res.xai.attention_regions:
+            refs.append((reg, "label"))
+
     list_holders = [
         (copy_res, "recommended_actions"),
         (copy_res.disease_info, "symptoms"),
@@ -528,5 +540,10 @@ def localize_leaf_response(
         setattr(obj, attr, val)
     for (holder, attr), (start, end) in zip(list_holders, slices):
         setattr(holder, attr, translated_all[start:end])
+
+    if copy_res.organic_protocol is not None and not prelocalized_xai_and_organic:
+        native_kn = build_organic_protocol(copy_res.predicted_class, lang="kn")
+        if native_kn is not None:
+            copy_res.organic_protocol = native_kn
 
     return copy_res
