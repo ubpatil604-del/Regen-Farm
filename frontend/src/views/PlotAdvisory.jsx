@@ -244,11 +244,14 @@ export function PlotAdvisory() {
           <h2 className="view-title">{t('advisory.title')}</h2>
           <div className="view-meta-line">{t('advisory.subtitle')}</div>
         </div>
+        <div className="view-meta-tag mono-num">
+          {activeTalukLabel} · pH {Number.isFinite(numericPh) ? numericPh.toFixed(1) : '—'}
+        </div>
       </div>
 
       <div className="advisory-layout">
-        {/* Left Fixed 340px Configuration Rail */}
-        <aside className="advisory-rail" aria-label={t('advisory.formHeader')}>
+        {/* Left Fixed 340px Configuration Rail (sticky on desktop) */}
+        <aside className="advisory-rail advisory-rail--sticky" aria-label={t('advisory.formHeader')}>
           <div className="section-card-header">
             <h3 className="section-card-title">{t('advisory.formHeader')}</h3>
             <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
@@ -645,39 +648,61 @@ export function PlotAdvisory() {
                 </div>
 
                 <div className="advisory-brief-list">
-                  <div className="advisory-brief-item">
-                    <div className="advisory-brief-label">{t('advisory.whatToDo')}</div>
+                  <div className="advisory-brief-item advisory-brief-item--primary">
+                    <div className="advisory-brief-label">
+                      <span className="mono-num">01</span> · {t('advisory.whatToDo')}
+                    </div>
                     <p className="advisory-brief-text">
                       {advisoryResult.advisory.what_to_do}
                     </p>
                   </div>
                   <div className="advisory-brief-item">
-                    <div className="advisory-brief-label">{t('advisory.whenToDo')}</div>
+                    <div className="advisory-brief-label">
+                      <span className="mono-num">02</span> · {t('advisory.whenToDo')}
+                    </div>
                     <p className="advisory-brief-text">
                       {advisoryResult.advisory.when_to_do}
                     </p>
                   </div>
                   <div className="advisory-brief-item">
-                    <div className="advisory-brief-label">{t('advisory.whyFits')}</div>
+                    <div className="advisory-brief-label">
+                      <span className="mono-num">03</span> · {t('advisory.whyFits')}
+                    </div>
                     <p className="advisory-brief-text">
                       {advisoryResult.advisory.why_recommended}
                     </p>
                   </div>
                   <div className="advisory-brief-item">
                     <div className="advisory-brief-label">
-                      {t('advisory.expectedBenefit')}
+                      <span className="mono-num">04</span> · {t('advisory.expectedBenefit')}
                     </div>
                     <p className="advisory-brief-text">
                       {advisoryResult.advisory.expected_benefit}
                     </p>
                   </div>
                   <div className="advisory-brief-item">
-                    <div className="advisory-brief-label">
-                      {t('advisory.confidenceCaveats')} —{' '}
-                      <span className="mono-num">
-                        {t('advisory.confidenceLabel')}:{' '}
-                        {(Number(advisoryResult.advisory.confidence_score) * 100).toFixed(0)}%
-                      </span>
+                    <div className="advisory-brief-head">
+                      <div className="advisory-brief-label">
+                        <span className="mono-num">05</span> · {t('advisory.confidenceCaveats')}
+                      </div>
+                      <div className="advisory-confidence-row mono-num">
+                        <span>
+                          {t('advisory.confidenceLabel')}:{' '}
+                          {(Number(advisoryResult.advisory.confidence_score) * 100).toFixed(0)}%
+                        </span>
+                        <span className="advisory-confidence-track" aria-hidden="true">
+                          <span
+                            className="advisory-confidence-fill"
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.max(0, Number(advisoryResult.advisory.confidence_score) * 100)
+                              )}%`,
+                              display: 'block',
+                            }}
+                          />
+                        </span>
+                      </div>
                     </div>
                     <p className="advisory-brief-text">
                       {advisoryResult.advisory.risk_caveats}
@@ -747,6 +772,7 @@ export function PlotAdvisory() {
                     <button
                       key={stage.stage_code}
                       type="button"
+                      aria-pressed={idx === activeStageIdx}
                       className={`stage-card-btn ${
                         idx === activeStageIdx ? 'is-active' : ''
                       }`}
@@ -786,8 +812,11 @@ export function PlotAdvisory() {
                   </div>
                 </div>
 
+                <div className="table-scroll-hint" aria-hidden="true">
+                  {t('overview.scrollTableHint')}
+                </div>
                 <div className="table-scroll">
-                  <table className="data-table">
+                  <table className="data-table data-table--sticky-col">
                     <thead>
                       <tr>
                         <th>{t('advisory.colYear')}</th>

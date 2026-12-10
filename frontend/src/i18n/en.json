@@ -13,6 +13,13 @@
     "market": "APMC Mandi & MSP",
     "logs": "Field Feedback Log"
   },
+  "navShort": {
+    "overview": "Overview",
+    "advisory": "Advisory",
+    "disease": "Disease",
+    "market": "Mandi",
+    "logs": "Logs"
+  },
   "topbar": {
     "talukLabel": "Taluk",
     "lowBandwidth": "Low-Bandwidth Mode",
@@ -72,7 +79,9 @@
     "colIndicator": "Indicator",
     "colScore": "Score",
     "colRating": "Rating",
-    "colBasis": "Agronomic Basis"
+    "colBasis": "Agronomic Basis",
+    "scrollTableHint": "Swipe table sideways to view all columns",
+    "nearestTag": "Nearest"
   },
   "weather": {
     "title": "Live Taluk Weather & 5-Day Rabi Outlook",
@@ -234,7 +243,11 @@
     "chartTitle": "Weekly Modal Price Trajectory (OWID Scale)",
     "chartSub": "Hover or focus points to inspect weekly modal/min/max prices and MSP spread",
     "chartEmpty": "No price points loaded yet. Ensure FastAPI and Supabase are connected.",
-    "hoverPrompt": "Move cursor across chart to inspect weekly yard quotes",
+    "hoverPrompt": "Tap or hover chart points to inspect weekly yard quotes",
+    "tooltipModal": "Modal",
+    "tooltipMinMax": "Min–Max",
+    "tooltipArrivals": "Arrivals",
+    "tooltipVsMsp": "vs MSP",
     "ledgerTitle": "Sortable 5-APMC Latest Market Ledger",
     "ledgerSub": "Haulage distances measured from {{taluk}} · Click column headers to sort",
     "colApmc": "APMC Name",

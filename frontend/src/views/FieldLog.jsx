@@ -224,6 +224,9 @@ export function FieldLog() {
           <h2 className="view-title">{t('logs.title')}</h2>
           <div className="view-meta-line">{t('logs.subtitle')}</div>
         </div>
+        <div className="view-meta-tag mono-num">
+          {talukNameById(selectedTalukRecord.id)} · {summary.total} {t('commonUnits.rowsSuffix')}
+        </div>
       </div>
 
       {/* Summary Averages Strip */}
@@ -250,8 +253,8 @@ export function FieldLog() {
       </section>
 
       <div className="logs-layout">
-        {/* Left Form: Outcome Submission */}
-        <aside className="advisory-rail" aria-labelledby="log-form-heading">
+        {/* Left Form: Outcome Submission (sticky on desktop) */}
+        <aside className="advisory-rail advisory-rail--sticky" aria-labelledby="log-form-heading">
           <div className="section-card-header">
             <h3 id="log-form-heading" className="section-card-title">
               {t('logs.formTitle')}
@@ -487,8 +490,12 @@ export function FieldLog() {
               {t('logs.emptyLogs')}
             </div>
           ) : (
-            <div className="table-scroll">
-              <table className="data-table">
+            <>
+              <div className="table-scroll-hint" aria-hidden="true">
+                {t('overview.scrollTableHint')}
+              </div>
+              <div className="table-scroll">
+                <table className="data-table data-table--sticky-col">
                 <thead>
                   <tr>
                     <th>{t('logs.colDate')}</th>
@@ -550,7 +557,8 @@ export function FieldLog() {
                   })}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </section>
       </div>

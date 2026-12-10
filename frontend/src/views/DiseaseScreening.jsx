@@ -227,14 +227,14 @@ export function DiseaseScreening() {
           <h2 className="view-title">{t('disease.title')}</h2>
           <div className="view-meta-line">{t('disease.subtitle')}</div>
         </div>
-        <div className="view-meta-line mono-num">
+        <div className="view-meta-tag mono-num">
           {talukNameById(selectedTalukRecord.id)} · leaf-images
         </div>
       </div>
 
       <div className="disease-layout">
-        {/* Left Panel: Upload & Sample Bench */}
-        <aside className="advisory-rail" aria-labelledby="upload-panel-heading">
+        {/* Left Panel: Upload & Sample Bench (sticky on desktop) */}
+        <aside className="advisory-rail advisory-rail--sticky" aria-labelledby="upload-panel-heading">
           <div className="section-card-header">
             <h3 id="upload-panel-heading" className="section-card-title">
               {t('disease.uploadPanelTitle')}
@@ -713,8 +713,11 @@ export function DiseaseScreening() {
           </div>
         </div>
 
+        <div className="table-scroll-hint" aria-hidden="true">
+          {t('overview.scrollTableHint')}
+        </div>
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="data-table data-table--sticky-col">
             <thead>
               <tr>
                 <th>{t('disease.colCondition')}</th>
@@ -789,8 +792,12 @@ export function DiseaseScreening() {
             {t('disease.historyEmpty')}
           </div>
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
+          <>
+            <div className="table-scroll-hint" aria-hidden="true">
+              {t('overview.scrollTableHint')}
+            </div>
+            <div className="table-scroll">
+              <table className="data-table data-table--sticky-col">
               <thead>
                 <tr>
                   <th>{t('disease.colTime')}</th>
@@ -847,7 +854,8 @@ export function DiseaseScreening() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
     </div>

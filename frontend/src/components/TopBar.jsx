@@ -1,7 +1,7 @@
 import { Menu } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
-export function TopBar({ onOpenMenu }) {
+export function TopBar({ drawerOpen = false, onOpenMenu }) {
   const {
     activeTaluk,
     setActiveTaluk,
@@ -19,6 +19,7 @@ export function TopBar({ onOpenMenu }) {
         <button
           type="button"
           className="topbar-menu-btn"
+          aria-expanded={drawerOpen}
           onClick={onOpenMenu}
           aria-label={t('topbar.openMenu')}
         >

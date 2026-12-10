@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   ClipboardList,
@@ -18,7 +19,20 @@ const NAV_ITEMS = [
 ];
 
 export function Sidebar({ isOpen, onClose }) {
-  const { t } = useApp();
+  const { lang, selectedTalukRecord, isCalcareousRisk, t } = useApp();
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  const activeTalukLabel =
+    lang === 'kn' ? selectedTalukRecord.name_kn : selectedTalukRecord.name_en;
+  const activePh = Number(selectedTalukRecord.default_ph).toFixed(1);
 
   return (
     <>
@@ -31,7 +45,7 @@ export function Sidebar({ isOpen, onClose }) {
         className={`workbench-sidebar ${isOpen ? 'is-open' : ''}`}
         aria-label="Primary workbench navigation"
       >
-        <div>
+        <div className="sidebar-top-wrap">
           <div className="sidebar-header">
             <div>
               <div className="sidebar-brand-code">{t('app.code')}</div>
@@ -70,6 +84,16 @@ export function Sidebar({ isOpen, onClose }) {
         </div>
 
         <footer className="sidebar-footer">
+          <div className="sidebar-active-context">
+            <span className="sidebar-context-taluk">{activeTalukLabel}</span>
+            <span
+              className={`status-tag mono-num ${
+                isCalcareousRisk ? 'status-tag--attention' : 'status-tag--optimal'
+              }`}
+            >
+              pH {activePh}
+            </span>
+          </div>
           <div className="sidebar-scope-label">{t('app.scopeFooterTitle')}</div>
           <div className="sidebar-scope-sub">{t('app.scopeFooterSub')}</div>
         </footer>

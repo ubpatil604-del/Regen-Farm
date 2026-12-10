@@ -162,7 +162,7 @@ export function DistrictOverview() {
           </h2>
           <div className="view-meta-line">{t('overview.subtitle')}</div>
         </div>
-        <div className="view-meta-line mono-num">
+        <div className="view-meta-tag mono-num">
           {Number(activeTaluk.lat).toFixed(4)}°N, {Number(activeTaluk.lng).toFixed(4)}°E ·{' '}
           {formatAgroZoneLabel(activeTaluk.agro_zone, lang)}
         </div>
@@ -186,7 +186,7 @@ export function DistrictOverview() {
           </span>
         </div>
 
-        <div className="kpi-cell">
+        <div className={`kpi-cell ${phNum > 7.8 ? 'kpi-cell--alert' : ''}`}>
           <span className="kpi-label">{t('overview.kpiSoilPh')}</span>
           <div className="kpi-value-row">
             <span
@@ -203,7 +203,7 @@ export function DistrictOverview() {
           </span>
         </div>
 
-        <div className="kpi-cell">
+        <div className={`kpi-cell ${regenScore >= 65 ? 'kpi-cell--green' : ''}`}>
           <span className="kpi-label">{t('overview.kpiRegen')}</span>
           <div className="kpi-value-row">
             <span
@@ -293,8 +293,11 @@ export function DistrictOverview() {
           </span>
         </div>
 
+        <div className="table-scroll-hint" aria-hidden="true">
+          {t('overview.scrollTableHint')}
+        </div>
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="data-table data-table--sticky-col">
             <thead>
               <tr>
                 <th>{t('overview.colIndicator')}</th>

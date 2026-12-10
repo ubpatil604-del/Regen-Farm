@@ -45,8 +45,12 @@ export function GadagMap() {
       </div>
 
       {lowBandwidth ? (
-        <div className="table-scroll">
-          <table className="data-table">
+        <>
+          <div className="table-scroll-hint" aria-hidden="true">
+            {t('overview.scrollTableHint')}
+          </div>
+          <div className="table-scroll">
+            <table className="data-table data-table--sticky-col">
             <thead>
               <tr>
                 <th>{t('overview.colTaluk')}</th>
@@ -113,7 +117,8 @@ export function GadagMap() {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       ) : (
         <>
           <Suspense

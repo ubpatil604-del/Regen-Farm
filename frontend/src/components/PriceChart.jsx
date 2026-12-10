@@ -161,14 +161,18 @@ export function PriceChart({
 
   return (
     <div className="owid-chart-wrap">
-      <svg
-        viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-        className="owid-svg"
-        role="img"
-        aria-label={t('market.chartTitle')}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={() => setHoverIdx(null)}
-      >
+      <div className="table-scroll-hint" aria-hidden="true">
+        {t('overview.scrollTableHint')}
+      </div>
+      <div className="owid-chart-scroll">
+        <svg
+          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+          className="owid-svg"
+          role="img"
+          aria-label={t('market.chartTitle')}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={() => setHoverIdx(null)}
+        >
         {/* Horizontal hairline gridlines ONLY (OWID style) */}
         {ticks.map((tick) => {
           const y = yFor(tick);
@@ -288,6 +292,26 @@ export function PriceChart({
                 stroke="#1D4ED8"
                 strokeWidth={isHovered ? 2.5 : 1}
               />
+              {/* Invisible generous tap/focus target for touchscreens and keyboard */}
+              <circle
+                cx={cx}
+                cy={cy}
+                r="14"
+                fill="transparent"
+                style={{ cursor: 'pointer' }}
+                tabIndex={0}
+                role="button"
+                aria-label={`${pt.date}: ₹${pt.modal}`}
+                onClick={() => setHoverIdx(idx)}
+                onTouchStart={() => setHoverIdx(idx)}
+                onFocus={() => setHoverIdx(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setHoverIdx(idx);
+                  }
+                }}
+              />
               <text
                 x={cx}
                 y={PAD.top + PLOT_H + 20}
@@ -323,7 +347,8 @@ export function PriceChart({
         >
           ₹{lastPt.modal.toLocaleString('en-IN')}
         </text>
-      </svg>
+        </svg>
+      </div>
 
       {/* Crosshair Readout Strip */}
       <div className="owid-tooltip" aria-live="polite">
@@ -334,25 +359,26 @@ export function PriceChart({
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+        <div className="owid-metric-grid">
           <span>
-            Modal:{' '}
+            {t('market.tooltipModal')}:{' '}
             <strong className="mono-num">
               ₹{activePoint.modal.toLocaleString('en-IN')}/qtl
             </strong>
           </span>
           <span>
-            Min–Max:{' '}
+            {t('market.tooltipMinMax')}:{' '}
             <span className="mono-num">
               ₹{activePoint.min.toLocaleString('en-IN')} – ₹
               {activePoint.max.toLocaleString('en-IN')}
             </span>
           </span>
           <span>
-            Arrivals: <span className="mono-num">{activePoint.arrivals} t</span>
+            {t('market.tooltipArrivals')}:{' '}
+            <span className="mono-num">{activePoint.arrivals} t</span>
           </span>
           <span>
-            vs MSP ({mspYear}):{' '}
+            {t('market.tooltipVsMsp')} ({mspYear}):{' '}
             <strong
               className={`mono-num ${
                 activeDelta >= 0 ? 'kpi-delta--pos' : 'kpi-delta--neg'

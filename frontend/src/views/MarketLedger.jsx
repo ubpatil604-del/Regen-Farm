@@ -202,7 +202,7 @@ export function MarketLedger() {
           <h2 className="view-title">{t('market.title')}</h2>
           <div className="view-meta-line">{t('market.subtitle')}</div>
         </div>
-        <div className="view-meta-line mono-num">
+        <div className="view-meta-tag mono-num">
           {activeTalukLabel} · {variety}
         </div>
       </div>
@@ -361,8 +361,11 @@ export function MarketLedger() {
           </span>
         </div>
 
+        <div className="table-scroll-hint" aria-hidden="true">
+          {t('overview.scrollTableHint')}
+        </div>
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="data-table data-table--sticky-col">
             <thead>
               <tr>
                 {[
@@ -387,7 +390,7 @@ export function MarketLedger() {
                   >
                     <button
                       type="button"
-                      className="sort-th-btn"
+                      className={`sort-th-btn ${sortCol === key ? 'is-sorted' : ''}`}
                       onClick={() => handleSort(key)}
                     >
                       <span>{label}</span>
@@ -413,10 +416,23 @@ export function MarketLedger() {
               ) : (
                 sortedLedger.map((row) => {
                   const spreadPos = Number(row.vs_msp_delta) >= 0;
+                  const isNearest =
+                    String(row.apmc_name || '').toLowerCase() ===
+                    String(selectedTalukRecord.nearest_apmc || '').toLowerCase();
                   return (
-                    <tr key={row.apmc_name}>
+                    <tr
+                      key={row.apmc_name}
+                      className={isNearest ? 'is-selected' : undefined}
+                    >
                       <td>
-                        <strong>{formatApmcName(row.apmc_name, t)}</strong>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <strong>{formatApmcName(row.apmc_name, t)}</strong>
+                          {isNearest && (
+                            <span className="status-tag status-tag--optimal">
+                              {t('overview.nearestTag')}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td>{row.variety}</td>
                       <td className="mono-num">

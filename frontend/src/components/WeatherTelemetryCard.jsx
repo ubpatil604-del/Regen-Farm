@@ -191,8 +191,12 @@ export function WeatherTelemetryCard({
           )}
 
           {hasForecast && (
-            <div className="table-scroll" aria-label={t('weather.forecastTitle')}>
-              <table className="data-table">
+            <>
+              <div className="table-scroll-hint" aria-hidden="true">
+                {t('overview.scrollTableHint')}
+              </div>
+              <div className="table-scroll" aria-label={t('weather.forecastTitle')}>
+                <table className="data-table data-table--sticky-col">
                 <thead>
                   <tr>
                     <th>{t('weather.colDate')}</th>
@@ -225,7 +229,8 @@ export function WeatherTelemetryCard({
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </>
       )}

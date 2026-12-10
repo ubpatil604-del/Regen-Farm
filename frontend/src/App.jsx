@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AlertBanner } from './components/AlertBanner';
+import { MobileNav } from './components/MobileNav';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { AppProvider, useApp } from './context/AppContext';
@@ -25,6 +26,10 @@ function WorkbenchShell() {
   } = useApp();
 
   useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
     if (apiError) {
       setApiAlertDismissed(false);
     }
@@ -44,7 +49,7 @@ function WorkbenchShell() {
       <Sidebar isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       <div className="workbench-main">
-        <TopBar onOpenMenu={() => setDrawerOpen(true)} />
+        <TopBar drawerOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} />
 
         <main className="workbench-content">
           {showGlobalCalcareousBanner && (
@@ -84,6 +89,8 @@ function WorkbenchShell() {
           </Routes>
         </main>
       </div>
+
+      <MobileNav />
     </div>
   );
 }
