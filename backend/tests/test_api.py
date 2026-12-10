@@ -1154,3 +1154,87 @@ def test_bilingual_translation_and_kannada_endpoints(
     )
     assert provider == "gemini"
     assert out == ["ಬೆಳೆಗೆ ತೇವಾಂಶ ಅಗತ್ಯವಿದೆ"]
+
+
+def test_two_stage_onnx_crop_gate_and_subclass_routing(
+    client: TestClient,
+    fake_db: FakeSupabaseClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify Stage 1 ONNX crop gate and Stage 2 ONNX plant-part routing end-to-end."""
+    import io
+    import numpy as np
+    from PIL import Image
+    from app.services import leaf_classifier
+    from app.services.dataset_loader import load_data_context
+
+    ctx = load_data_context()
+    assert ctx.vision_model_loaded is True
+    assert ctx.vision_model_name == "stage1_bengalgram_classifier.onnx"
+
+    # 1. Real Stage 1 ONNX rejects a textured non-crop RGB image (non-diagram camera noise)
+    rng = np.random.default_rng(7)
+    textured = rng.integers(30, 210, size=(224, 224, 3), dtype=np.uint8)
+    buf_noise = io.BytesIO()
+    Image.fromarray(textured).save(buf_noise, format="PNG")
+    rej = leaf_classifier.analyze_leaf_image(
+        buf_noise.getvalue(),
+        model_path=ctx.model_path,
+        content_type="image/png",
+    )
+    assert rej.is_bengal_gram is False
+    assert rej.predicted_class == "Not Bengal Gram"
+    assert rej.inference_mode == "TRAINED_MODEL"
+    assert rej.stage1_model == "MobileNetV2 (ONNX)"
+    assert rej.stage2_model is None
+
+    # 2. Verify Stage 1 -> Stage 2 propagation through FastAPI endpoint when Stage 1 confirms Bengal gram
+    class _StubInput:
+        name = "input"
+        shape = [1, 3, 224, 224]
+
+    class _StubSession:
+        def __init__(self, logits: np.ndarray) -> None:
+            self._logits = logits
+
+        def get_inputs(self) -> list[_StubInput]:
+            return [_StubInput()]
+
+        def run(self, _out: Any, _feed: dict[str, Any]) -> list[np.ndarray]:
+            return [self._logits]
+
+    def _stub_bundle(model_path_str: str, _mtime_ns: int) -> tuple[Any, dict[str, Any]]:
+        if "stage1" in model_path_str:
+            return (
+                _StubSession(np.array([[-1.6, 2.4]], dtype=np.float32)),
+                {"classes": ["non_bengalgram", "bengalgram"], "decision_threshold": 0.45},
+            )
+        return (
+            _StubSession(np.array([[0.1, 0.2, 0.4, 2.8, 0.3, 0.1]], dtype=np.float32)),
+            {"classes": ["emergence", "flowers", "leaves", "pods", "stems", "whole_plant"]},
+        )
+
+    monkeypatch.setattr(leaf_classifier, "_load_onnx_bundle", _stub_bundle)
+    green_png = _make_bengalgram_png("healthy", bg_bgr=(125, 158, 188))
+    resp = client.post(
+        "/api/disease/analyze?lang=en",
+        data={"taluk_id": "gadag"},
+        files={"file": ("field_pod.png", green_png, "image/png")},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["is_bengal_gram"] is True
+    assert body["stage1_model"] == "MobileNetV2 (ONNX)"
+    assert body["stage2_model"] == "MobileNetV2 (ONNX)"
+    assert body["inference_mode"] == "TRAINED_MODEL"
+    assert body["plant_part"] == "pods"
+    assert body["plant_part_confidence"] > 0.5
+    assert set(body["plant_part_probabilities"].keys()) == {
+        "emergence",
+        "flowers",
+        "leaves",
+        "pods",
+        "stems",
+        "whole_plant",
+    }
+    assert len(fake_db.tables["leaf_scans"]) >= 1

@@ -153,7 +153,21 @@ def load_data_context(data_dir: Optional[Path] = None) -> DatasetContext:
             elif suffix in MODEL_EXTENSIONS:
                 model_paths.append(entry)
 
-    selected_model = model_paths[0] if model_paths else None
+    models_dir = (
+        (Path(__file__).resolve().parent.parent.parent / "models")
+        if data_dir is None
+        else (target_dir / "models")
+    )
+    if models_dir.exists() and models_dir.is_dir():
+        for entry in sorted(models_dir.iterdir(), key=lambda p: p.name.lower()):
+            if entry.is_file() and entry.suffix.lower() in MODEL_EXTENSIONS:
+                model_paths.append(entry)
+
+    stage1_onnx = next(
+        (p for p in model_paths if p.name == "stage1_bengalgram_classifier.onnx"),
+        None,
+    )
+    selected_model = stage1_onnx or (model_paths[0] if model_paths else None)
     model_format = selected_model.suffix.lower().lstrip(".") if selected_model else None
 
     if csv_paths:

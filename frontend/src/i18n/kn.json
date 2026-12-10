@@ -350,6 +350,20 @@
     "fallbackNutrientOk": "pH {{ph}} ಸೂಕ್ಷ್ಮ ಪೋಷಕಾಂಶ ಲಭ್ಯತೆಗೆ ಅನುಕೂಲಕರವಾಗಿದೆ",
     "baselineLabel": "5-ಅಂಶಗಳ ಮೂಲ ಮಾನದಂಡ"
   },
+  "plantParts": {
+    "stage1Label": "ಹಂತ 1 ಬೆಳೆ ಪರಿಶೀಲನೆ",
+    "stage2Label": "ಹಂತ 2 ಸಸ್ಯ ಭಾಗ",
+    "diseaseLabel": "ಹಂತ 3 ಎಲೆ ಆರೋಗ್ಯ",
+    "topConfidence": "ಮುಖ್ಯ ವರ್ಗ ವಿಶ್ವಾಸಾರ್ಹತೆ",
+    "allStages": "ಹಂತ 2 ವರ್ಗ ಸಂಭವನೀಯತೆ",
+    "diagramGateBadge": "ರೇಖಾಚಿತ್ರ ಆಕಾರ ಪರಿಶೀಲನೆ",
+    "emergence": "ಸಸಿ ಮೊಳಕೆ ಹಂತ",
+    "flowers": "ಹೂ ಬಿಡುವ ಹಂತ",
+    "leaves": "ಕಡಲೆ ಎಲೆ ಭಾಗ",
+    "pods": "ಕಾಯಿ ಕಟ್ಟುವ ಹಂತ",
+    "stems": "ಕಾಂಡ ಮತ್ತು ಕೊಂಬೆ ಭಾಗ",
+    "whole_plant": "ಸಂಪೂರ್ಣ ಕಡಲೆ ಗಿಡ"
+  },
   "diseaseClasses": {
     "healthy": "ಆರೋಗ್ಯಕರ",
     "fusariumWilt": "ಫ್ಯುಸೇರಿಯಂ ಸೊರಗು ರೋಗ",

@@ -4,7 +4,7 @@ import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
-import { formatDiseaseClass } from '../i18n/domainLabels';
+import { formatDiseaseClass, formatPlantPart } from '../i18n/domainLabels';
 import { translateLeafScanResultToKn } from '../i18n/dynamicTranslate';
 import {
   createNonBengalGramSampleFile,
@@ -473,6 +473,12 @@ export function DiseaseScreening() {
                       <p className="dossier-text" style={{ color: 'var(--ink-secondary)' }}>
                         {scanResult.verification_reason}
                       </p>
+                      {scanResult.stage1_model && (
+                        <p className="field-hint mono-num" style={{ marginTop: 8 }}>
+                          {t('plantParts.stage1Label')}: {scanResult.stage1_model} (
+                          {(Number(scanResult.bengal_gram_confidence) * 100).toFixed(1)}%)
+                        </p>
+                      )}
                     </div>
 
                     {scanResult.disease_info?.precautions?.length > 0 && (
@@ -540,6 +546,53 @@ export function DiseaseScreening() {
                     {scanResult.detected_subject}
                   </span>
                 </div>
+                {(scanResult.stage1_model || scanResult.plant_part) && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '12px 20px',
+                      marginTop: 6,
+                      paddingTop: 6,
+                      borderTop: '1px solid var(--border-hairline)',
+                      fontSize: '0.8rem',
+                      color: 'var(--ink-secondary)',
+                    }}
+                  >
+                    {scanResult.stage1_model && (
+                      <span>
+                        {t('plantParts.stage1Label')}: <strong>{scanResult.stage1_model}</strong>{' '}
+                        <span className="mono-num">
+                          ({(Number(scanResult.bengal_gram_confidence) * 100).toFixed(1)}%)
+                        </span>
+                      </span>
+                    )}
+                    {scanResult.plant_part && (
+                      <span>
+                        {t('plantParts.stage2Label')}:{' '}
+                        <strong style={{ color: 'var(--accent-green)' }}>
+                          {formatPlantPart(scanResult.plant_part, t)}
+                        </strong>
+                        {scanResult.plant_part_confidence != null && (
+                          <span className="mono-num">
+                            {' '}
+                            ({(Number(scanResult.plant_part_confidence) * 100).toFixed(1)}%)
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {scanResult.plant_part_probabilities &&
+                      Object.keys(scanResult.plant_part_probabilities).length > 0 && (
+                        <span className="mono-num" style={{ color: 'var(--ink-muted)' }}>
+                          {Object.entries(scanResult.plant_part_probabilities)
+                            .sort((a, b) => Number(b[1]) - Number(a[1]))
+                            .slice(0, 3)
+                            .map(([cls, p]) => `${formatPlantPart(cls, t)} ${(Number(p) * 100).toFixed(0)}%`)
+                            .join(' · ')}
+                        </span>
+                      )}
+                  </div>
+                )}
               </div>
 
               <div className="diagnostic-top-grid">

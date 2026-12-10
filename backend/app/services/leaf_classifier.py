@@ -260,6 +260,11 @@ class LeafAnalysisResult:
     recommended_actions: list[str]
     disease_info: DiseaseClinicalInfo
     kvk_referral_recommended: bool
+    stage1_model: Optional[str] = None
+    stage2_model: Optional[str] = None
+    plant_part: Optional[str] = None
+    plant_part_confidence: Optional[float] = None
+    plant_part_probabilities: Optional[dict[str, float]] = None
 
 
 @dataclass(frozen=True)
@@ -780,14 +785,176 @@ def _try_gemini_vision_classification(
         return None
 
 
+import io as _io
+import json as _json
+from functools import lru_cache as _lru_cache
+from PIL import Image as _PilImage, ImageOps as _PilImageOps
+
+_ONNX_BACKBONE_LABEL = "MobileNetV2 (ONNX)"
+_STAGE1_MODEL_FILENAME = "stage1_bengalgram_classifier.onnx"
+_STAGE2_MODEL_FILENAME = "stage2_bengalgram_subclass_classifier.onnx"
+_STAGE1_META_FILENAME = "stage1_metadata.json"
+_STAGE2_META_FILENAME = "stage2_metadata.json"
+
+_STAGE2_PART_LABELS: dict[str, str] = {
+    "emergence": "Seedling Emergence",
+    "flowers": "Flowering Stage",
+    "leaves": "Compound Foliage / Leaves",
+    "pods": "Pod Development",
+    "stems": "Stem & Branching",
+    "whole_plant": "Whole Crop Canopy",
+}
+
+
+@_lru_cache(maxsize=4)
+def _load_onnx_bundle(model_path_str: str, _mtime_ns: int) -> tuple[Any, dict[str, Any]]:
+    """Load cached ONNX Runtime CPU session and companion metadata JSON."""
+    import onnxruntime as ort  # type: ignore
+
+    model_file = Path(model_path_str)
+    session = ort.InferenceSession(str(model_file), providers=["CPUExecutionProvider"])
+    meta_name = (
+        _STAGE1_META_FILENAME
+        if model_file.name == _STAGE1_MODEL_FILENAME
+        else _STAGE2_META_FILENAME
+        if model_file.name == _STAGE2_MODEL_FILENAME
+        else f"{model_file.stem}_metadata.json"
+    )
+    meta_path = model_file.parent / meta_name
+    meta: dict[str, Any] = {}
+    if meta_path.is_file():
+        try:
+            meta = _json.loads(meta_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            logger.warning("Could not parse metadata %s: %s", meta_path.name, exc)
+    return session, meta
+
+
+def _preprocess_onnx_tensor(
+    image_bytes: bytes,
+    bgr: np.ndarray,
+    size_hw: tuple[int, int] = (224, 224),
+) -> np.ndarray:
+    """Match training torchvision preprocessing: EXIF-transposed RGB bilinear [0,1] NCHW."""
+    h, w = size_hw
+    try:
+        with _PilImage.open(_io.BytesIO(image_bytes)) as im:
+            rgb_im = _PilImageOps.exif_transpose(im).convert("RGB").resize(
+                (w, h), _PilImage.BILINEAR
+            )
+            arr = np.asarray(rgb_im, dtype=np.float32) / 255.0
+    except Exception:
+        arr = cv2.cvtColor(cv2.resize(bgr, (w, h)), cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+    return np.transpose(arr, (2, 0, 1))[None, ...]
+
+
+def _is_synthetic_diagram(bgr: np.ndarray) -> bool:
+    """Detect flat low-noise solid-background digital botanical diagrams vs real photos."""
+    h, w = bgr.shape[:2]
+    b = max(4, min(h, w) // 16)
+    border = np.concatenate(
+        [
+            bgr[:b, :].reshape(-1, 3),
+            bgr[-b:, :].reshape(-1, 3),
+            bgr[:, :b].reshape(-1, 3),
+            bgr[:, -b:].reshape(-1, 3),
+        ],
+        axis=0,
+    )
+    med = np.median(border, axis=0)
+    if int(np.max(med) - np.min(med)) > 75:
+        return False
+    diff = np.max(np.abs(bgr.astype(np.int16) - med.astype(np.int16)), axis=2)
+    flat_ratio = float(np.mean(diff <= 3))
+    grad = np.abs(np.diff(bgr.astype(np.int16), axis=1))
+    zero_grad = float(np.mean(np.max(grad, axis=2) <= 2))
+    return flat_ratio >= 0.48 and zero_grad >= 0.48
+
+
+def _softmax(logits: np.ndarray) -> np.ndarray:
+    shifted = logits - np.max(logits)
+    exp = np.exp(shifted)
+    return exp / np.sum(exp)
+
+
+def _run_two_stage_onnx(
+    image_bytes: bytes,
+    bgr: np.ndarray,
+    stage1_path: Path,
+) -> Optional[dict[str, Any]]:
+    """Run Stage 1 crop gate MobileNetV2 ONNX and, if Bengal gram, Stage 2 subclass ONNX."""
+    try:
+        s1_session, s1_meta = _load_onnx_bundle(str(stage1_path), stage1_path.stat().st_mtime_ns)
+        input_meta = s1_session.get_inputs()[0]
+        shape = input_meta.shape
+        h = shape[2] if len(shape) == 4 and isinstance(shape[2], int) else 224
+        w = shape[3] if len(shape) == 4 and isinstance(shape[3], int) else 224
+
+        tensor = _preprocess_onnx_tensor(image_bytes, bgr, (h, w))
+        logits1 = np.asarray(s1_session.run(None, {input_meta.name: tensor})[0]).reshape(-1)
+        if logits1.size != 2:
+            return None
+
+        probs1 = _softmax(logits1)
+        classes1 = list(s1_meta.get("classes") or ["non_bengalgram", "bengalgram"])
+        bg_idx = classes1.index("bengalgram") if "bengalgram" in classes1 else 1
+        nb_idx = 1 - bg_idx
+        p_bg = float(probs1[bg_idx])
+        p_non_bg = float(probs1[nb_idx])
+        threshold = float(s1_meta.get("decision_threshold", 0.45))
+        is_bg = p_bg >= threshold
+
+        plant_part: Optional[str] = None
+        plant_part_conf: Optional[float] = None
+        plant_part_probs: dict[str, float] = {}
+        stage2_loaded = False
+
+        stage2_path = stage1_path.parent / _STAGE2_MODEL_FILENAME
+        if is_bg and stage2_path.is_file():
+            s2_session, s2_meta = _load_onnx_bundle(str(stage2_path), stage2_path.stat().st_mtime_ns)
+            s2_in = s2_session.get_inputs()[0]
+            logits2 = np.asarray(s2_session.run(None, {s2_in.name: tensor})[0]).reshape(-1)
+            probs2 = _softmax(logits2)
+            classes2 = list(
+                s2_meta.get("classes")
+                or ["emergence", "flowers", "leaves", "pods", "stems", "whole_plant"]
+            )
+            if logits2.size == len(classes2):
+                top_idx = int(np.argmax(probs2))
+                plant_part = classes2[top_idx]
+                plant_part_conf = round(float(probs2[top_idx]), 4)
+                plant_part_probs = {
+                    cls_name: round(float(prob), 4) for cls_name, prob in zip(classes2, probs2)
+                }
+                stage2_loaded = True
+
+        return {
+            "is_bengalgram": is_bg,
+            "p_bengalgram": round(p_bg, 4),
+            "p_non_bengalgram": round(p_non_bg, 4),
+            "threshold": round(threshold, 4),
+            "plant_part": plant_part,
+            "plant_part_confidence": plant_part_conf,
+            "plant_part_probabilities": plant_part_probs,
+            "stage2_loaded": stage2_loaded,
+        }
+    except Exception as exc:
+        logger.warning(
+            "Two-stage ONNX inference failed on %s (%s); falling back.",
+            stage1_path.name,
+            exc,
+        )
+        return None
+
+
 def _try_trained_model_inference(
     bgr: np.ndarray,
     model_path: Path,
 ) -> Optional[tuple[LeafClass, float]]:
-    """Run optional trained model (.onnx/.pkl) if compatible; return None to fall back cleanly."""
+    """Run optional single-stage 4-class trained model (.onnx/.pkl) if compatible."""
     suffix = model_path.suffix.lower()
     try:
-        if suffix == ".onnx":
+        if suffix == ".onnx" and model_path.name != _STAGE1_MODEL_FILENAME:
             import onnxruntime as ort  # type: ignore
 
             session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
@@ -799,8 +966,7 @@ def _try_trained_model_inference(
             tensor = np.transpose(rgb, (2, 0, 1))[None, ...]
             logits = np.asarray(session.run(None, {input_meta.name: tensor})[0]).reshape(-1)
             if logits.size == len(LEAF_CLASSES):
-                exp = np.exp(logits - np.max(logits))
-                probs = exp / np.sum(exp)
+                probs = _softmax(logits)
                 idx = int(np.argmax(probs))
                 return LEAF_CLASSES[idx], round(float(probs[idx]), 4)
         elif suffix == ".pkl":
@@ -836,10 +1002,168 @@ def analyze_leaf_image(
     content_type: str = "image/png",
     settings: Optional[Settings] = None,
 ) -> LeafAnalysisResult:
-    """Verify Bengal Gram subject eligibility and classify foliar disease with clinical details."""
+    """Verify Bengal Gram subject eligibility (2-stage MobileNetV2 ONNX / morphology) & screen disease."""
     cfg = settings or get_settings()
     bgr = _decode_image_bgr(image_bytes)
     metrics = _segment_leaf_hsv(bgr)
+
+    # 0. Two-Stage MobileNetV2 ONNX Pipeline (Stage 1 crop gate -> Stage 2 subclass -> foliar screening)
+    if (
+        model_path is not None
+        and model_path.exists()
+        and model_path.name == _STAGE1_MODEL_FILENAME
+    ):
+        onnx_out = _run_two_stage_onnx(image_bytes, bgr, model_path)
+        if onnx_out is not None:
+            p_bg = float(onnx_out["p_bengalgram"])
+            p_non_bg = float(onnx_out["p_non_bengalgram"])
+            threshold = float(onnx_out["threshold"])
+
+            if onnx_out["is_bengalgram"]:
+                part = onnx_out["plant_part"]
+                part_conf = onnx_out["plant_part_confidence"]
+                part_probs = dict(onnx_out["plant_part_probabilities"] or {})
+                stage2_name = _ONNX_BACKBONE_LABEL if onnx_out["stage2_loaded"] else None
+                part_label = _STAGE2_PART_LABELS.get(part or "", "Foliage / Crop Specimen")
+                subject_str = f"Bengal Gram (Cicer arietinum) — {part_label}"
+                reason_str = (
+                    f"Confirmed by MobileNetV2 Stage 1 ({round(p_bg * 100, 1)}% >= "
+                    f"{round(threshold * 100, 1)}% threshold)"
+                )
+                if part and part_conf is not None:
+                    reason_str += (
+                        f"; Stage 2 classified plant part as {part_label} "
+                        f"({round(part_conf * 100, 1)}%)."
+                    )
+
+                gemini_out = _try_gemini_vision_classification(image_bytes, bgr, content_type, cfg)
+                if gemini_out is not None and gemini_out.is_bengal_gram:
+                    pred_class = gemini_out.predicted_class
+                    conf = round(gemini_out.disease_confidence, 4)
+                    info = _merge_disease_info(
+                        pred_class,
+                        observed_symptoms=gemini_out.visual_symptoms_observed,
+                        extra_precautions=gemini_out.specific_precautions,
+                    )
+                    return LeafAnalysisResult(
+                        is_bengal_gram=True,
+                        bengal_gram_confidence=p_bg,
+                        detected_subject=subject_str,
+                        verification_reason=reason_str,
+                        stage1_model=_ONNX_BACKBONE_LABEL,
+                        stage2_model=stage2_name,
+                        plant_part=part,
+                        plant_part_confidence=part_conf,
+                        plant_part_probabilities=part_probs,
+                        predicted_class=pred_class,
+                        confidence=conf,
+                        confidence_bounds="MobileNetV2 Stage 1/2 + Gemini Vision foliar screening",
+                        green_pct=metrics.green_pct,
+                        chlorosis_pct=metrics.chlorosis_pct,
+                        necrosis_pct=metrics.necrosis_pct,
+                        inference_mode="GEMINI_VISION_HYBRID",
+                        limitations=(
+                            "MobileNetV2 Stage 1/2 verified crop species and plant part, paired with Gemini Vision "
+                            "and OpenCV HSV tissue percentages. Physically split collar stems/roots to confirm wilt vs root rot."
+                        ),
+                        recommended_actions=list(_KVK_ACTION_CHECKLISTS[pred_class]),
+                        disease_info=info,
+                        kvk_referral_recommended=(pred_class != "Healthy" or conf < 0.72),
+                    )
+
+                pred_cls, conf, bounds = _classify_from_metrics(metrics)
+                return LeafAnalysisResult(
+                    is_bengal_gram=True,
+                    bengal_gram_confidence=p_bg,
+                    detected_subject=subject_str,
+                    verification_reason=reason_str,
+                    stage1_model=_ONNX_BACKBONE_LABEL,
+                    stage2_model=stage2_name,
+                    plant_part=part,
+                    plant_part_confidence=part_conf,
+                    plant_part_probabilities=part_probs,
+                    predicted_class=pred_cls,
+                    confidence=conf,
+                    confidence_bounds=f"Stage 1/2 MobileNetV2 + HSV tissue screen ({bounds})",
+                    green_pct=metrics.green_pct,
+                    chlorosis_pct=metrics.chlorosis_pct,
+                    necrosis_pct=metrics.necrosis_pct,
+                    inference_mode="TRAINED_MODEL",
+                    limitations=(
+                        "Stage 1 & Stage 2 MobileNetV2 ONNX identify Bengal gram and growth stage/plant part; "
+                        "foliar disease labels (Healthy / Wilt / Blight / Root Rot) come from OpenCV HSV lesion "
+                        "segmentation. Physically inspect split stems/taproots for soil-borne disease confirmation."
+                    ),
+                    recommended_actions=list(_KVK_ACTION_CHECKLISTS[pred_cls]),
+                    disease_info=_merge_disease_info(pred_cls),
+                    kvk_referral_recommended=(pred_cls != "Healthy" or conf < 0.65),
+                )
+
+            # Stage 1 rejected as Non-Bengal-Gram: allow clean digital botanical compound-leaf diagrams
+            if _is_synthetic_diagram(bgr):
+                diag_valid, diag_bg_conf, diag_subject, diag_reason = _evaluate_offline_bengalgram_gate(
+                    metrics
+                )
+                if diag_valid:
+                    pred_cls, conf, bounds = _classify_from_metrics(metrics)
+                    return LeafAnalysisResult(
+                        is_bengal_gram=True,
+                        bengal_gram_confidence=diag_bg_conf,
+                        detected_subject=diag_subject,
+                        verification_reason=(
+                            f"Flat-paper botanical diagram passed OpenCV pinnate-compound chickpea gate "
+                            f"({diag_reason})"
+                        ),
+                        stage1_model="OpenCV Compound-Leaf Diagram Gate",
+                        stage2_model=None,
+                        plant_part="leaves",
+                        plant_part_confidence=diag_bg_conf,
+                        plant_part_probabilities={},
+                        predicted_class=pred_cls,
+                        confidence=conf,
+                        confidence_bounds=bounds,
+                        green_pct=metrics.green_pct,
+                        chlorosis_pct=metrics.chlorosis_pct,
+                        necrosis_pct=metrics.necrosis_pct,
+                        inference_mode="OPENCV_HSV_SEGMENTATION",
+                        limitations=_LIMITATION_TEXT,
+                        recommended_actions=list(_KVK_ACTION_CHECKLISTS[pred_cls]),
+                        disease_info=_merge_disease_info(pred_cls),
+                        kvk_referral_recommended=(pred_cls != "Healthy" or conf < 0.65),
+                    )
+
+            reject_reason = (
+                f"Rejected by MobileNetV2 Stage 1 crop gate (Bengal gram probability "
+                f"{round(p_bg * 100, 1)}% < {round(threshold * 100, 1)}% required threshold)."
+            )
+            return LeafAnalysisResult(
+                is_bengal_gram=False,
+                bengal_gram_confidence=p_bg,
+                detected_subject="Non-Bengal Gram crop / non-chickpea image",
+                verification_reason=reject_reason,
+                stage1_model=_ONNX_BACKBONE_LABEL,
+                stage2_model=None,
+                plant_part=None,
+                plant_part_confidence=None,
+                plant_part_probabilities={},
+                predicted_class="Not Bengal Gram",
+                confidence=p_non_bg,
+                confidence_bounds=(
+                    f"MobileNetV2 Stage 1 decision gate (non_bengalgram={round(p_non_bg * 100, 1)}%, "
+                    f"bengalgram={round(p_bg * 100, 1)}%)"
+                ),
+                green_pct=metrics.green_pct,
+                chlorosis_pct=metrics.chlorosis_pct,
+                necrosis_pct=metrics.necrosis_pct,
+                inference_mode="TRAINED_MODEL",
+                limitations=(
+                    "MobileNetV2 Stage 1 rejected this upload because it does not match Bengal gram "
+                    "(Cicer arietinum) field imagery. Stage 2 and disease screening were skipped automatically."
+                ),
+                recommended_actions=list(_KVK_ACTION_CHECKLISTS["Not Bengal Gram"]),
+                disease_info=_merge_disease_info("Not Bengal Gram", observed_symptoms=[reject_reason]),
+                kvk_referral_recommended=False,
+            )
 
     # 1. Hybrid Gemini Vision Verification + Disease Analysis (if GEMINI_API_KEY configured)
     gemini_out = _try_gemini_vision_classification(image_bytes, bgr, content_type, cfg)
@@ -924,7 +1248,7 @@ def analyze_leaf_image(
             kvk_referral_recommended=False,
         )
 
-    # 3. Trained Local Model (if present in backend/data/)
+    # 3. Trained Local Model (if single-stage custom model present in backend/data/)
     if model_path is not None and model_path.exists():
         model_out = _try_trained_model_inference(bgr, model_path)
         if model_out is not None:

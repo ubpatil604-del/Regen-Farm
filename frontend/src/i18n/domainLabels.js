@@ -35,6 +35,15 @@ const DISEASE_KEY_MAP = {
   'Not Bengal Gram': 'diseaseClasses.notBengalGram',
 };
 
+const PLANT_PART_KEY_MAP = {
+  emergence: 'plantParts.emergence',
+  flowers: 'plantParts.flowers',
+  leaves: 'plantParts.leaves',
+  pods: 'plantParts.pods',
+  stems: 'plantParts.stems',
+  whole_plant: 'plantParts.whole_plant',
+};
+
 export function formatRatingLabel(rating, t) {
   if (rating === 'Optimal') return t('ratings.optimal');
   if (rating === 'Moderate') return t('ratings.moderate');
@@ -60,6 +69,12 @@ export function formatApmcName(name, t) {
 export function formatDiseaseClass(cls, t) {
   const key = DISEASE_KEY_MAP[cls];
   return key ? t(key) : cls;
+}
+
+export function formatPlantPart(part, t) {
+  if (!part) return '';
+  const key = PLANT_PART_KEY_MAP[String(part).toLowerCase()];
+  return key ? t(key) : part;
 }
 
 export function formatAgroZoneLabel(zone, lang) {

@@ -350,6 +350,20 @@
     "fallbackNutrientOk": "pH {{ph}} within favorable micronutrient window",
     "baselineLabel": "5-indicator baseline"
   },
+  "plantParts": {
+    "stage1Label": "Stage 1 Crop Gate",
+    "stage2Label": "Stage 2 Plant Part",
+    "diseaseLabel": "Stage 3 Foliar Health",
+    "topConfidence": "Top class score",
+    "allStages": "Stage 2 class probabilities",
+    "diagramGateBadge": "Diagram Morphology Gate",
+    "emergence": "Seedling Emergence",
+    "flowers": "Flowering Stage",
+    "leaves": "Compound Foliage / Leaves",
+    "pods": "Pod Development",
+    "stems": "Stem & Branching",
+    "whole_plant": "Whole Crop Canopy"
+  },
   "diseaseClasses": {
     "healthy": "Healthy",
     "fusariumWilt": "Fusarium Wilt",

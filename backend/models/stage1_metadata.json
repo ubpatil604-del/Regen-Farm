@@ -1,0 +1,102 @@
+{
+  "model_name": "stage1_bengalgram_classifier",
+  "backbone": "MobileNetV2",
+  "classes": [
+    "non_bengalgram",
+    "bengalgram"
+  ],
+  "class_mapping": {
+    "0": "non_bengalgram",
+    "1": "bengalgram"
+  },
+  "decision_threshold": 0.45,
+  "preprocessing": {
+    "image_size": [
+      224,
+      224
+    ],
+    "color_mode": "RGB",
+    "exif_transpose": true,
+    "normalization_embedded_in_onnx": true,
+    "input_scale": "[0.0, 1.0] float32 CHW",
+    "imagenet_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "imagenet_std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "dataset_counts": {
+    "total_unique": 1719,
+    "train": 1203,
+    "val": 258,
+    "test": 258
+  },
+  "evaluation": {
+    "threshold": 0.45,
+    "validation_calibration": {
+      "threshold": 0.45,
+      "val_macro_f1": 1.0,
+      "val_bg_precision": 1.0,
+      "val_bg_recall": 1.0,
+      "val_fpr_non_bengalgram": 0.0,
+      "val_fpr_other_crops": 0.0
+    },
+    "test_accuracy": 0.9922,
+    "test_macro_f1": 0.9916,
+    "test_bg_precision": 0.9891,
+    "test_bg_recall": 0.9891,
+    "test_confusion_matrix": [
+      [
+        165,
+        1
+      ],
+      [
+        1,
+        91
+      ]
+    ],
+    "non_bengalgram_subcategory_rejection": {
+      "animals": {
+        "count": 97,
+        "false_positives": 1,
+        "rejection_accuracy": 0.9897
+      },
+      "non_plant/soil": {
+        "count": 15,
+        "false_positives": 0,
+        "rejection_accuracy": 1.0
+      },
+      "other_crops/alasandi": {
+        "count": 9,
+        "false_positives": 0,
+        "rejection_accuracy": 1.0
+      },
+      "other_crops/castor plant": {
+        "count": 25,
+        "false_positives": 0,
+        "rejection_accuracy": 1.0
+      },
+      "other_crops/maize": {
+        "count": 7,
+        "false_positives": 0,
+        "rejection_accuracy": 1.0
+      },
+      "other_crops/paddy": {
+        "count": 5,
+        "false_positives": 0,
+        "rejection_accuracy": 1.0
+      },
+      "unrelated_objects": {
+        "count": 8,
+        "false_positives": 0,
+        "rejection_accuracy": 1.0
+      }
+    }
+  },
+  "trained_at": "2026-12-10T14:39:51.062281+00:00"
+}

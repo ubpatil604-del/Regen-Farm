@@ -28,6 +28,11 @@ class LeafScanResponse(BaseModel):
     bengal_gram_confidence: float = Field(default=0.85, ge=0.0, le=1.0)
     detected_subject: str = "Bengal Gram (Cicer arietinum) foliage"
     verification_reason: str = ""
+    stage1_model: Optional[str] = None
+    stage2_model: Optional[str] = None
+    plant_part: Optional[str] = None
+    plant_part_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    plant_part_probabilities: dict[str, float] = Field(default_factory=dict)
     predicted_class: LeafDiagnosisLabel
     confidence: float = Field(..., ge=0.0, le=1.0)
     confidence_bounds: str
