@@ -1682,6 +1682,17 @@ html[data-low-bandwidth='true'] *::after {
   color: var(--ink-muted);
 }
 
+.scope-rule-note {
+  padding: 8px 10px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
 .preview-frame {
   border: 1px solid var(--border-hairline);
   border-radius: 2px;

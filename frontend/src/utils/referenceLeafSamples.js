@@ -154,19 +154,39 @@ export function createNonBengalGramSampleFile() {
   canvas.height = 280;
   const ctx = canvas.getContext('2d');
 
-  // Synthetic non-plant blue sky/chart graphic to demonstrate Bengal gram gate rejection
-  ctx.fillStyle = '#F7F8FA';
+  // Neutral white paper backdrop with a large green single broad leaf (Mango/Cotton style)
+  // to verify the backend rejects other green crops, not just non-plant blue graphics.
+  ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, 280, 280);
 
-  ctx.fillStyle = '#1D4ED8';
-  ctx.fillRect(36, 120, 42, 110);
-  ctx.fillRect(96, 80, 42, 150);
-  ctx.fillRect(156, 55, 42, 175);
-  ctx.fillRect(216, 100, 42, 130);
+  ctx.save();
+  ctx.translate(140, 140);
+  ctx.rotate(-0.25);
 
-  ctx.strokeStyle = '#111827';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, 232, 232);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 52, 108, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgb(42, 145, 42)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(0, 118);
+  ctx.lineTo(0, -98);
+  ctx.strokeStyle = 'rgb(30, 105, 30)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  [-60, -25, 10, 45, 78].forEach((vy) => {
+    ctx.beginPath();
+    ctx.moveTo(0, vy);
+    ctx.lineTo(-34, vy - 18);
+    ctx.moveTo(0, vy);
+    ctx.lineTo(34, vy - 18);
+    ctx.strokeStyle = 'rgb(30, 105, 30)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+
+  ctx.restore();
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -174,7 +194,7 @@ export function createNonBengalGramSampleFile() {
         reject(new Error('Unable to generate non-Bengal-gram test PNG image.'));
         return;
       }
-      const file = new File([blob], 'non_bengalgram_chart_sample.png', {
+      const file = new File([blob], 'other_crop_broad_leaf_sample.png', {
         type: 'image/png',
       });
       resolve({ file });

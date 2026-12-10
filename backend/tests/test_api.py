@@ -379,6 +379,91 @@ def _make_png_bytes(bgr_color: tuple[int, int, int]) -> bytes:
     return encoded.tobytes()
 
 
+def _make_bengalgram_png(variant: str = "healthy", bg_bgr: tuple[int, int, int] = (255, 255, 255)) -> bytes:
+    """Render an authentic Bengal gram pinnate compound-leaf diagram PNG for endpoint testing."""
+    img = np.full((280, 280, 3), bg_bgr, dtype=np.uint8)
+    stem_color = (42, 130, 35)
+    if variant in ("dry_root_rot", "dry_root_straw"):
+        stem_color = (28, 58, 105) if variant == "dry_root_rot" else (68, 115, 165)
+    elif variant == "fusarium_wilt":
+        stem_color = (45, 185, 195)
+    cv2.line(img, (140, 250), (140, 38), stem_color, 4)
+
+    for idx, (y, dx) in enumerate([(215, 42), (180, 46), (145, 46), (110, 42), (76, 34)]):
+        fill = (50, 165, 45)
+        if variant == "fusarium_wilt":
+            fill = (42, 212, 232) if idx <= 3 else (45, 198, 165)
+        elif variant == "dry_root_rot":
+            fill = (34, 68, 122)
+        elif variant == "dry_root_straw":
+            fill = (92, 145, 192)
+        cv2.ellipse(img, (140 - dx, y), (28, 13), -20, 0, 360, fill, -1)
+        cv2.ellipse(img, (140 + dx, y), (28, 13), 20, 0, 360, fill, -1)
+
+    tip_fill = (50, 165, 45)
+    if variant == "fusarium_wilt":
+        tip_fill = (44, 208, 225)
+    elif variant == "dry_root_rot":
+        tip_fill = (30, 60, 112)
+    elif variant == "dry_root_straw":
+        tip_fill = (84, 138, 184)
+    cv2.ellipse(img, (140, 36), (14, 24), 0, 0, 360, tip_fill, -1)
+
+    if variant == "ascochyta":
+        for sx, sy, r in [(98, 212, 10), (182, 180, 11), (94, 144, 12), (186, 145, 10)]:
+            cv2.circle(img, (sx, sy), r, (35, 70, 125), -1)
+            cv2.circle(img, (sx, sy), max(3, r // 2), (22, 40, 72), -1)
+    elif variant == "ascochyta_mild":
+        for sx, sy, r in [(98, 212, 7), (182, 180, 7), (94, 144, 8), (186, 145, 7)]:
+            cv2.circle(img, (sx, sy), r, (35, 70, 125), -1)
+
+    ok, encoded = cv2.imencode(".png", img)
+    assert ok
+    return encoded.tobytes()
+
+
+def _make_other_crop_png(crop_type: str) -> bytes:
+    """Generate distinct non-Bengal-gram green crop morphology PNGs to verify false-positive rejection."""
+    img = np.full((320, 320, 3), (248, 248, 248), dtype=np.uint8)
+    if crop_type == "mango":
+        cv2.ellipse(img, (160, 160), (58, 128), -15, 0, 360, (42, 145, 42), -1)
+        # Add dark spots inside single broad leaf to confirm hole-filling doesn't mimic leaflets
+        for sx, sy in [(145, 110), (170, 150), (155, 200), (175, 225), (145, 165), (165, 95)]:
+            cv2.circle(img, (sx, sy), 7, (30, 60, 110), -1)
+    elif crop_type == "cotton":
+        pts = np.array(
+            [
+                [160, 260], [105, 220], [52, 205], [78, 155], [40, 105], [110, 115],
+                [160, 40], [210, 115], [280, 105], [242, 155], [268, 205], [215, 220],
+            ],
+            np.int32,
+        )
+        cv2.fillPoly(img, [pts], (45, 140, 48))
+    elif crop_type == "paddy":
+        pts = np.array(
+            [[60, 290], [95, 200], [180, 95], [290, 35], [265, 75], [195, 140], [110, 235], [75, 300]],
+            np.int32,
+        )
+        cv2.fillPoly(img, [pts], (40, 155, 50))
+    elif crop_type == "soybean":
+        cv2.line(img, (160, 290), (160, 120), (35, 120, 40), 4)
+        cv2.ellipse(img, (160, 90), (42, 58), 0, 0, 360, (42, 155, 48), -1)
+        cv2.ellipse(img, (88, 175), (38, 52), -45, 0, 360, (42, 155, 48), -1)
+        cv2.ellipse(img, (232, 175), (38, 52), 45, 0, 360, (42, 155, 48), -1)
+    elif crop_type == "tomato":
+        cv2.line(img, (160, 300), (160, 90), (38, 128, 42), 5)
+        for cx, cy, rx, ry in [(160, 68, 42, 46), (100, 140, 42, 28), (220, 140, 42, 28), (105, 225, 40, 26), (215, 225, 40, 26)]:
+            cv2.ellipse(img, (cx, cy), (rx, ry), 0, 0, 360, (42, 148, 45), -1)
+    elif crop_type == "green_ui":
+        cv2.rectangle(img, (0, 0), (320, 48), (45, 83, 20), -1)
+        for x in range(25, 280, 55):
+            cv2.rectangle(img, (x, 140), (x + 36, 260), (50, 145, 42), -1)
+
+    ok, encoded = cv2.imencode(".png", img)
+    assert ok
+    return encoded.tobytes()
+
+
 # ---------------------------------------------------------------------------
 # Endpoint & Service Tests
 # ---------------------------------------------------------------------------
@@ -527,8 +612,8 @@ def test_disease_analyze_upload_and_segmentation(
     client: TestClient,
     fake_db: FakeSupabaseClient,
 ) -> None:
-    # 1. Healthy green leaf (BGR: 45, 165, 45)
-    green_png = _make_png_bytes((45, 165, 45))
+    # 1. Healthy Bengal gram compound leaf (including on tan desk background -> foreground isolated!)
+    green_png = _make_bengalgram_png("healthy", bg_bgr=(125, 158, 188))
     resp = client.post(
         "/api/disease/analyze",
         data={"taluk_id": "gadag"},
@@ -546,8 +631,8 @@ def test_disease_analyze_upload_and_segmentation(
     assert len(fake_db.storage.objects) == 1
     assert len(fake_db.tables["leaf_scans"]) == 1
 
-    # 2. Yellow chlorosis leaf (BGR: 40, 215, 230)
-    yellow_png = _make_png_bytes((40, 215, 230))
+    # 2. Yellow chlorosis leaf -> Fusarium Wilt
+    yellow_png = _make_bengalgram_png("fusarium_wilt")
     resp_y = client.post(
         "/api/disease/analyze",
         data={"taluk_id": "rona"},
@@ -556,28 +641,24 @@ def test_disease_analyze_upload_and_segmentation(
     assert resp_y.status_code == 200
     yellow_body = resp_y.json()
     assert yellow_body["predicted_class"] == "Fusarium Wilt"
-    assert yellow_body["chlorosis_pct"] > 90.0
+    assert yellow_body["chlorosis_pct"] > 70.0
     assert yellow_body["kvk_referral_recommended"] is True
     assert len(yellow_body["recommended_actions"]) >= 3
 
-    # 3. Spotted necrotic lesions on green leaf -> Ascochyta Blight
-    blight_img = np.full((120, 120, 3), (45, 165, 45), dtype=np.uint8)
-    for cx, cy in ((25, 25), (60, 40), (90, 75), (35, 90)):
-        cv2.circle(blight_img, (cx, cy), 12, (35, 70, 125), -1)
-    ok, blight_enc = cv2.imencode(".png", blight_img)
-    assert ok
+    # 3. Mild spotted necrotic lesions on green compound leaf -> Ascochyta Blight
+    blight_png = _make_bengalgram_png("ascochyta_mild")
     resp_b = client.post(
         "/api/disease/analyze",
         data={"taluk_id": "shirahatti"},
-        files={"file": ("blight_leaf.png", blight_enc.tobytes(), "image/png")},
+        files={"file": ("blight_leaf.png", blight_png, "image/png")},
     )
     assert resp_b.status_code == 200
     blight_body = resp_b.json()
     assert blight_body["predicted_class"] == "Ascochyta Blight"
-    assert blight_body["necrosis_pct"] >= 12.0
+    assert blight_body["necrosis_pct"] >= 3.5
 
-    # 4. Predominantly brown necrotic tissue -> Dry Root Rot
-    rot_png = _make_png_bytes((35, 70, 125))
+    # 4. Predominantly straw/brown necrotic tissue -> Dry Root Rot
+    rot_png = _make_bengalgram_png("dry_root_straw")
     resp_r = client.post(
         "/api/disease/analyze",
         data={"taluk_id": "mundaragi"},
@@ -851,6 +932,22 @@ def test_disease_bengalgram_verification_rejection_and_gemini_hybrid(
     assert resp_white.json()["is_bengal_gram"] is False
     assert resp_white.json()["predicted_class"] == "Not Bengal Gram"
 
+    # 1b. Other green crops & green UI screenshots must ALL be rejected offline!
+    for crop in ("mango", "cotton", "paddy", "soybean", "tomato", "green_ui"):
+        other_png = _make_other_crop_png(crop)
+        resp_other = client.post(
+            "/api/disease/analyze",
+            data={"taluk_id": "gadag"},
+            files={"file": (f"{crop}.png", other_png, "image/png")},
+        )
+        assert resp_other.status_code == 200
+        body_other = resp_other.json()
+        assert body_other["is_bengal_gram"] is False, f"{crop} leaked past Bengal gram gate!"
+        assert body_other["persisted"] is False
+        assert body_other["predicted_class"] == "Not Bengal Gram"
+    assert len(fake_db.tables["leaf_scans"]) == 0
+    assert len(fake_db.storage.objects) == 0
+
     # 2. Gemini Vision hybrid: valid Bengal Gram diagram -> accepted & merges specific symptoms/precautions
     green_png = _make_png_bytes((45, 165, 45))
 
@@ -1007,7 +1104,7 @@ def test_bilingual_translation_and_kannada_endpoints(
     assert "[ಕನ್ನಡ]" not in fake_db.tables["advisory_records"][0]["what_to_do"]
 
     # Disease screening with ?lang=kn translates dossier & checklist while preserving canonical predicted_class
-    green_png = _make_png_bytes((45, 165, 45))
+    green_png = _make_bengalgram_png("healthy")
     dis_kn = client.post(
         "/api/disease/analyze?lang=kn",
         data={"taluk_id": "gadag"},

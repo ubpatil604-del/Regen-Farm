@@ -220,10 +220,11 @@ _DISEASE_KNOWLEDGE_BASE: dict[LeafDiagnosisLabel, DiseaseClinicalInfo] = {
 }
 
 _LIMITATION_TEXT = (
-    "OpenCV HSV/RGB color-index segmentation measures surface greenness, chlorosis, and brown necrosis. "
-    "It cannot directly observe internal stem vascular browning (Fusarium wilt), pycnidia fruiting bodies "
-    "(Ascochyta), root sclerotia (Dry Root Rot), or distinguish other green plant species without Gemini Vision "
-    "verification or a trained Cicer arietinum model."
+    "Offline OpenCV analysis isolates the foreground leaf from surrounding backgrounds, checks pinnate "
+    "compound leaflet morphology, and measures green/chlorotic/necrotic lesion patterns. Without a configured "
+    "GEMINI_API_KEY Vision model or trained local classifier, visually similar fine compound species (e.g. neem "
+    "or wild vetches) cannot be separated genetically; always verify internal stem vascular browning or taproot "
+    "bark before applying soil drenches."
 )
 
 
@@ -272,6 +273,13 @@ class _SegmentedMetrics:
     non_plant_ratio_of_roi: float
     neutral_ratio_of_roi: float
     diag_total_px: int
+    silhouette_solidity: float
+    compactness: float
+    open_leaflet_count: int
+    dt_peak_count: int
+    effective_top_share: float
+    median_leaflet_ar: float
+    median_rect_extent: float
 
 
 def _decode_image_bgr(image_bytes: bytes) -> np.ndarray:
@@ -293,49 +301,76 @@ def _decode_image_bgr(image_bytes: bytes) -> np.ndarray:
 
 
 def _segment_leaf_hsv(bgr: np.ndarray) -> _SegmentedMetrics:
-    """Segment leaf image into Healthy Green, Yellow Chlorosis, Brown Necrosis, and non-plant context."""
-    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
-    b_ch, g_ch, r_ch = cv2.split(bgr)
-    h = hsv[:, :, 0]
-    s = hsv[:, :, 1]
-    v = hsv[:, :, 2]
+    """Isolate foreground foliage/lesions from background and extract HSV + pinnate morphology."""
+    import math
 
-    total_px = int(bgr.shape[0] * bgr.shape[1])
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    _, g_ch, r_ch = cv2.split(bgr)
+    h_ch = hsv[:, :, 0]
+    s_ch = hsv[:, :, 1]
+    v_ch = hsv[:, :, 2]
+
+    height, width = bgr.shape[:2]
+    total_px = int(height * width)
+
+    # Exclude uniform studio/paper/desk/soil perimeter background when borders share consistent color
+    pad = max(4, min(10, min(height, width) // 25))
+    border_pixels = np.concatenate(
+        [
+            bgr[:pad, :, :].reshape(-1, 3),
+            bgr[-pad:, :, :].reshape(-1, 3),
+            bgr[:, :pad, :].reshape(-1, 3),
+            bgr[:, -pad:, :].reshape(-1, 3),
+        ],
+        axis=0,
+    )
+    bg_bgr = np.median(border_pixels, axis=0)
+    border_spread = float(
+        np.percentile(
+            np.linalg.norm(border_pixels.astype(np.float32) - bg_bgr.astype(np.float32), axis=1),
+            75,
+        )
+    )
+    if border_spread < 26.0:
+        dist_bg = np.linalg.norm(bgr.astype(np.float32) - bg_bgr.astype(np.float32), axis=2)
+        fg_bg_mask = dist_bg > 24.0
+    else:
+        fg_bg_mask = np.ones((height, width), dtype=bool)
 
     # Exclude stark white paper/sky backdrop and pure black shadows
-    non_white = ~((s < 25) & (v > 185))
-    non_black = v >= 18
-    roi = non_white & non_black
+    non_white = ~((s_ch < 25) & (v_ch > 185))
+    non_black = v_ch >= 18
+    roi = non_white & non_black & fg_bg_mask
     roi_px = int(np.count_nonzero(roi))
 
     # 1. Healthy Green: H in [34, 95], green channel dominant
-    green_mask = roi & (h >= 34) & (h <= 95) & (s >= 30) & (v >= 30) & (g_ch >= r_ch)
+    green_mask = roi & (h_ch >= 34) & (h_ch <= 95) & (s_ch >= 24) & (v_ch >= 28) & (g_ch >= r_ch)
 
     # 2. Yellow Chlorosis: H in [18, 33], yellow/pale-yellow foliage
     chlorosis_mask = (
         roi
         & (~green_mask)
-        & (h >= 18)
-        & (h <= 33)
-        & (s >= 40)
-        & (v >= 65)
+        & (h_ch >= 18)
+        & (h_ch <= 33)
+        & (s_ch >= 34)
+        & (v_ch >= 60)
     )
 
-    # 3. Brown / Dark Necrosis: red-brown leaf lesions excluding bright peach/pink/red artificial tones
-    brown_hue = (h <= 17) | (h >= 165)
-    dark_lesion = (v <= 85) & (s >= 20)
+    # 3. Brown / Straw / Dark Necrosis: red-brown & dry straw lesions
+    brown_hue = (h_ch <= 17) | (h_ch >= 165)
+    dark_lesion = (v_ch <= 85) & (s_ch >= 20)
     necrosis_mask = (
         roi
         & (~green_mask)
         & (~chlorosis_mask)
-        & ((brown_hue & (s >= 28) & (v <= 165)) | dark_lesion)
+        & ((brown_hue & (s_ch >= 26) & (v_ch <= 215)) | dark_lesion)
     )
 
     # 4. Non-plant artificial / blue / magenta / bright-red / gray surface pixels inside ROI
-    blue_cyan = roi & (h >= 96) & (h <= 135) & (s >= 35)
-    violet_magenta = roi & (h >= 136) & (h <= 168) & (s >= 35)
-    bright_red_pink = roi & ((h <= 10) | (h >= 169)) & (v > 165) & (s >= 45)
-    neutral_gray = roi & (s < 28)
+    blue_cyan = roi & (h_ch >= 96) & (h_ch <= 135) & (s_ch >= 35)
+    violet_magenta = roi & (h_ch >= 136) & (h_ch <= 168) & (s_ch >= 35)
+    bright_red_pink = roi & ((h_ch <= 10) | (h_ch >= 169)) & (v_ch > 165) & (s_ch >= 45)
+    neutral_gray = roi & (s_ch < 28)
 
     green_px = int(np.count_nonzero(green_mask))
     chlorosis_px = int(np.count_nonzero(chlorosis_mask))
@@ -363,6 +398,13 @@ def _segment_leaf_hsv(bgr: np.ndarray) -> _SegmentedMetrics:
             non_plant_ratio_of_roi=non_plant_ratio_of_roi,
             neutral_ratio_of_roi=neutral_ratio_of_roi,
             diag_total_px=0,
+            silhouette_solidity=0.0,
+            compactness=0.0,
+            open_leaflet_count=0,
+            dt_peak_count=0,
+            effective_top_share=1.0,
+            median_leaflet_ar=0.0,
+            median_rect_extent=0.0,
         )
 
     green_pct = round(100.0 * green_px / diag_total, 2)
@@ -373,11 +415,86 @@ def _segment_leaf_hsv(bgr: np.ndarray) -> _SegmentedMetrics:
         necrosis_mask.astype(np.uint8),
         connectivity=8,
     )
-    min_blob_area = max(6, int(total_px * 0.0004))
+    min_blob_area = max(6, int(total_px * 0.0003))
     spot_count = 0
     for label_idx in range(1, num_labels):
         if int(stats[label_idx, cv2.CC_STAT_AREA]) >= min_blob_area:
             spot_count += 1
+
+    # Compound leaflet morphology analysis on cleaned & hole-filled foreground plant mask
+    plant_mask = (green_mask | chlorosis_mask | necrosis_mask).astype(np.uint8)
+    k_small = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    clean_mask = cv2.morphologyEx(plant_mask, cv2.MORPH_OPEN, k_small)
+    ext_contours, _ = cv2.findContours(clean_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    if ext_contours:
+        # Fill internal holes so spotted broad leaves cannot pose as multi-leaflet sprigs
+        filled_mask = np.zeros_like(clean_mask)
+        cv2.drawContours(filled_mask, ext_contours, -1, 1, thickness=cv2.FILLED)
+
+        all_pts = np.vstack(ext_contours)
+        hull = cv2.convexHull(all_pts)
+        hull_area = max(1.0, cv2.contourArea(hull))
+        tot_area = sum(cv2.contourArea(c) for c in ext_contours)
+        tot_perim = sum(cv2.arcLength(c, True) for c in ext_contours)
+        silhouette_solidity = round(tot_area / hull_area, 4)
+        compactness = round((tot_perim ** 2) / max(1.0, 4.0 * math.pi * tot_area), 2)
+
+        dist_tf = cv2.distanceTransform(filled_mask, cv2.DIST_L2, 5)
+        nz_dist = dist_tf[filled_mask > 0]
+        p85_radius = float(np.percentile(nz_dist, 85)) if nz_dist.size else 4.0
+        stem_r = max(3, min(15, int(round(p85_radius * 0.90))))
+        if stem_r % 2 == 0:
+            stem_r += 1
+        k_stem = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (stem_r, stem_r))
+        opened = cv2.morphologyEx(filled_mask, cv2.MORPH_OPEN, k_stem)
+
+        max_dt = float(np.max(dist_tf)) if dist_tf.size else 0.0
+        dt_thresh = (dist_tf > max(1.8, max_dt * 0.38)).astype(np.uint8)
+        n_dt, _, dt_stats, _ = cv2.connectedComponentsWithStats(dt_thresh, connectivity=8)
+        min_dt_area = max(4, int(diag_total * 0.002))
+        dt_areas = sorted(
+            (
+                int(dt_stats[i, cv2.CC_STAT_AREA])
+                for i in range(1, n_dt)
+                if int(dt_stats[i, cv2.CC_STAT_AREA]) >= min_dt_area
+            ),
+            reverse=True,
+        )
+        dt_peak_count = len(dt_areas)
+        top_dt_share = (dt_areas[0] / max(1, sum(dt_areas))) if dt_areas else 1.0
+
+        leaf_contours, _ = cv2.findContours(opened, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        min_leaf_px = max(20, int(diag_total * 0.01))
+        leaf_areas: list[float] = []
+        rot_ars: list[float] = []
+        rect_extents: list[float] = []
+        for c in leaf_contours:
+            area_c = cv2.contourArea(c)
+            if area_c < min_leaf_px:
+                continue
+            leaf_areas.append(area_c)
+            rect = cv2.minAreaRect(c)
+            rw, rh = rect[1]
+            if rw > 0 and rh > 0:
+                rot_ars.append(max(rw, rh) / min(rw, rh))
+            _, _, bw, bh = cv2.boundingRect(c)
+            rect_extents.append(area_c / max(1.0, bw * bh))
+
+        leaf_areas.sort(reverse=True)
+        open_leaflet_count = len(leaf_areas)
+        top_open_share = (leaf_areas[0] / max(1.0, float(diag_total))) if leaf_areas else 1.0
+        effective_top_share = round(top_dt_share if dt_peak_count >= 7 else top_open_share, 4)
+        median_leaflet_ar = round(float(np.median(rot_ars)) if rot_ars else 0.0, 3)
+        median_rect_extent = round(float(np.median(rect_extents)) if rect_extents else 0.0, 3)
+    else:
+        silhouette_solidity = 0.0
+        compactness = 0.0
+        open_leaflet_count = 0
+        dt_peak_count = 0
+        effective_top_share = 1.0
+        median_leaflet_ar = 0.0
+        median_rect_extent = 0.0
 
     return _SegmentedMetrics(
         green_pct=green_pct,
@@ -389,25 +506,32 @@ def _segment_leaf_hsv(bgr: np.ndarray) -> _SegmentedMetrics:
         non_plant_ratio_of_roi=non_plant_ratio_of_roi,
         neutral_ratio_of_roi=neutral_ratio_of_roi,
         diag_total_px=diag_total,
+        silhouette_solidity=silhouette_solidity,
+        compactness=compactness,
+        open_leaflet_count=open_leaflet_count,
+        dt_peak_count=dt_peak_count,
+        effective_top_share=effective_top_share,
+        median_leaflet_ar=median_leaflet_ar,
+        median_rect_extent=median_rect_extent,
     )
 
 
 def _evaluate_offline_bengalgram_gate(metrics: _SegmentedMetrics) -> tuple[bool, float, str, str]:
-    """Reject unmistakable non-plant/non-foliage scenes offline before running disease rules."""
+    """Verify foreground pinnate compound leaflet geometry before accepting offline leaf images."""
     if metrics.diag_total_px == 0 or metrics.plant_coverage_pct < 3.0:
         return (
             False,
-            0.12,
-            "Blank, monochrome, or non-plant scene",
-            "Minimal or zero plant-spectrum foliage detected (coverage < 3%). Upload a clear Bengal gram leaf photo or botanical leaf diagram.",
+            0.08,
+            "Blank, monochrome, or uniform background scene",
+            "No distinct plant leaflets separated from background. Upload a clear Bengal gram compound-leaf photo or diagram.",
         )
 
     if metrics.non_plant_ratio_of_roi >= 0.25:
         return (
             False,
-            0.18,
-            "Non-foliage blue/magenta/bright-red subject",
-            "Dominant non-foliage colors (blue/violet/bright-red tones) exceed plant foliage spectrum. Not a valid Bengal gram leaf or diagram.",
+            0.12,
+            "Non-foliage blue/magenta/bright-red object",
+            "Dominant non-foliage colors exceed plant spectrum. Upload an actual Bengal gram leaf or botanical diagram.",
         )
 
     if metrics.plant_ratio_of_roi < 0.42 or (
@@ -415,19 +539,74 @@ def _evaluate_offline_bengalgram_gate(metrics: _SegmentedMetrics) -> tuple[bool,
     ):
         return (
             False,
-            0.24,
-            "Mixed non-plant scene / insufficient leaf area",
-            "Non-white scene contains mostly gray/neutral/non-foliage background instead of Bengal gram leaf tissue.",
+            0.16,
+            "Mixed non-plant scene / insufficient foliage clarity",
+            "Foreground contains mostly gray/neutral/non-foliage background instead of clear chickpea leaflets.",
         )
 
-    # Note: offline HSV mode verifies foliar/chlorotic/necrotic tissue, while fine species differentiation
-    # (chickpea vs other green crops) relies on Gemini Vision if configured.
-    bg_conf = min(0.76, round(0.54 + 0.22 * metrics.plant_ratio_of_roi, 4))
+    if metrics.compactness > 120.0:
+        return (
+            False,
+            0.15,
+            "Unsegmented grass lawn / dense canopy texture",
+            "Image shows dense continuous green texture rather than distinct Bengal gram compound leaflets.",
+        )
+
+    if metrics.median_rect_extent >= 0.84 and metrics.dt_peak_count < 6:
+        return (
+            False,
+            0.14,
+            "Green UI graphic, bar chart, or rectangular shapes",
+            "Rectangular block geometry detected rather than organic oval plant leaflets.",
+        )
+
+    leaflet_n = max(metrics.open_leaflet_count, metrics.dt_peak_count)
+    if (
+        metrics.silhouette_solidity > 0.72
+        or (metrics.open_leaflet_count < 6 and metrics.dt_peak_count < 6)
+        or metrics.effective_top_share > 0.28
+        or metrics.compactness < 10.0
+    ):
+        if leaflet_n <= 1 or metrics.effective_top_share >= 0.65:
+            detected_desc = "Single broad leaf or grass blade (non-chickpea crop)"
+        elif leaflet_n == 3:
+            detected_desc = "Trifoliate broad crop leaf (e.g. soybean / green gram / tur)"
+        elif leaflet_n in (4, 5):
+            detected_desc = f"{leaflet_n}-leaflet broad compound crop leaf (e.g. groundnut / tomato)"
+        else:
+            detected_desc = f"Irregular fused foliage cluster ({leaflet_n} regions)"
+
+        return (
+            False,
+            0.19,
+            detected_desc,
+            (
+                f"Rejected: measured {leaflet_n} discrete leaf regions (solidity {metrics.silhouette_solidity:.2f}). "
+                "Bengal gram leaves have 7-17 small separate oval leaflets along a central stem."
+            ),
+        )
+
+    if metrics.median_leaflet_ar > 2.75 or metrics.median_leaflet_ar < 1.05:
+        return (
+            False,
+            0.22,
+            "Narrow lanceolate compound leaf (e.g. neem / curry leaf / cereal)",
+            (
+                f"Leaflet length-to-width ratio ({metrics.median_leaflet_ar:.2f}) falls outside "
+                "Bengal gram's oval-oblong leaflet proportions (1.2-2.6)."
+            ),
+        )
+
+    bg_conf = min(0.86, round(0.62 + min(leaflet_n, 14) * 0.015, 4))
     return (
         True,
         bg_conf,
-        "Foliar specimen / diagram (offline HSV check)",
-        "Foliar green/chlorotic/necrotic tissue verified offline via OpenCV HSV check. Enable GEMINI_API_KEY in backend/.env for strict visual Cicer arietinum species confirmation.",
+        f"Pinnate compound leaf structure ({leaflet_n} oval leaflets)",
+        (
+            f"Offline shape check matched {leaflet_n} oval compound leaflets "
+            f"(aspect {metrics.median_leaflet_ar:.2f}, solidity {metrics.silhouette_solidity:.2f}). "
+            "Enable GEMINI_API_KEY in backend/.env for AI botanical species confirmation."
+        ),
     )
 
 
@@ -437,50 +616,48 @@ def _classify_from_metrics(metrics: _SegmentedMetrics) -> tuple[LeafClass, float
     necrosis_pct = metrics.necrosis_pct
     spot_count = metrics.spot_count
 
-    if green_pct >= 68.0 and chlorosis_pct < 20.0 and necrosis_pct < 10.0:
-        conf = min(0.84, 0.62 + (green_pct - 68.0) * 0.0068)
+    if green_pct >= 68.0 and chlorosis_pct < 18.0 and necrosis_pct < 6.0 and spot_count <= 1:
+        conf = min(0.88, 0.72 + (green_pct - 68.0) * 0.005)
         return (
             "Healthy",
             round(conf, 4),
-            "±0.10 (HSV color-index estimate; verify underside of lower leaves manually)",
+            "±0.09 (dominant green compound leaflets; inspect lower foliage underside periodically)",
         )
 
-    if chlorosis_pct >= 22.0 and chlorosis_pct >= necrosis_pct * 0.9:
-        conf = min(0.80, 0.56 + (chlorosis_pct - 22.0) * 0.004)
-        return (
-            "Fusarium Wilt",
-            round(conf, 4),
-            "±0.14 (yellowing overlaps Fe chlorosis; stem-split check required)",
-        )
-
-    if necrosis_pct >= 45.0 or (
-        necrosis_pct >= 28.0 and green_pct < 35.0 and spot_count <= 4
-    ):
-        conf = min(0.79, 0.55 + (necrosis_pct - 28.0) * 0.0045)
+    if necrosis_pct >= 45.0 or (necrosis_pct >= 32.0 and green_pct < 35.0):
+        conf = min(0.85, 0.66 + (necrosis_pct - 32.0) * 0.003)
         return (
             "Dry Root Rot",
             round(conf, 4),
-            "±0.14 (browning index; inspect taproot bark and black sclerotia)",
+            "±0.11 (widespread straw/brown desiccation; inspect taproot bark and black sclerotia)",
         )
 
-    if necrosis_pct >= 10.0:
-        conf = min(0.76, 0.54 + min(spot_count, 10) * 0.015 + necrosis_pct * 0.002)
+    if chlorosis_pct >= 20.0 and chlorosis_pct >= necrosis_pct * 1.1:
+        conf = min(0.84, 0.64 + (chlorosis_pct - 20.0) * 0.003)
+        return (
+            "Fusarium Wilt",
+            round(conf, 4),
+            "±0.12 (systemic yellowing overlaps calcareous Fe chlorosis; split stem lengthwise)",
+        )
+
+    if spot_count >= 2 and necrosis_pct >= 3.5:
+        conf = min(0.83, 0.63 + min(spot_count, 10) * 0.015 + necrosis_pct * 0.002)
         return (
             "Ascochyta Blight",
             round(conf, 4),
-            "±0.15 (necrotic lesion pattern; verify concentric pycnidia spots)",
+            "±0.11 (focal necrotic lesions across green foliage; verify black pycnidia specks)",
         )
 
     if chlorosis_pct >= necrosis_pct:
         return (
             "Fusarium Wilt",
-            0.54,
-            "±0.16 (borderline chlorosis; confirm vascular discoloration or Fe deficiency)",
+            0.58,
+            "±0.15 (borderline yellowing; confirm vascular discoloration or Fe deficiency)",
         )
     return (
         "Ascochyta Blight",
-        0.52,
-        "±0.16 (borderline necrotic spotting; inspect stems and pods closely)",
+        0.56,
+        "±0.15 (borderline necrotic spotting; inspect stems and pods closely)",
     )
 
 
@@ -679,7 +856,7 @@ def analyze_leaf_image(
                 detected_subject=gemini_out.detected_subject,
                 verification_reason=gemini_out.verification_reason,
                 predicted_class="Not Bengal Gram",
-                confidence=round(1.0 - gemini_out.bengal_gram_confidence, 4),
+                confidence=round(max(0.78, 1.0 - gemini_out.bengal_gram_confidence), 4),
                 confidence_bounds="Rejected by Gemini Vision Bengal Gram Gate (non-chickpea or non-foliage upload)",
                 green_pct=metrics.green_pct,
                 chlorosis_pct=metrics.chlorosis_pct,
@@ -735,8 +912,8 @@ def analyze_leaf_image(
             detected_subject=subject,
             verification_reason=gate_reason,
             predicted_class="Not Bengal Gram",
-            confidence=round(1.0 - bg_conf, 4),
-            confidence_bounds="Rejected offline by OpenCV non-foliage spectrum gate",
+            confidence=round(max(0.78, 1.0 - bg_conf), 4),
+            confidence_bounds="Rejected offline by OpenCV Bengal gram morphology gate",
             green_pct=metrics.green_pct,
             chlorosis_pct=metrics.chlorosis_pct,
             necrosis_pct=metrics.necrosis_pct,

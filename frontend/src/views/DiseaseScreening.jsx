@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, RefreshCw, Upload } from 'lucide-react';
 import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
@@ -63,6 +63,7 @@ export function DiseaseScreening() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [scanByLang, setScanByLang] = useState({});
   const [checkedSteps, setCheckedSteps] = useState({});
+  const [showDossier, setShowDossier] = useState(false);
 
   const scanResult = scanByLang[lang] || scanByLang.en || null;
 
@@ -151,6 +152,7 @@ export function DiseaseScreening() {
       });
       setScanByLang({ [lang]: result });
       setCheckedSteps({});
+      setShowDossier(false);
       if (result?.persisted !== false) {
         await loadHistory();
       }
@@ -294,6 +296,8 @@ export function DiseaseScreening() {
               />
             </div>
 
+            <div className="scope-rule-note">{t('disease.scopeRule')}</div>
+
             {validationError && (
               <span className="field-error" role="alert">
                 {validationError}
@@ -414,18 +418,16 @@ export function DiseaseScreening() {
                 </p>
               </div>
             </section>
-          ) : (
+          ) : scanResult.is_bengal_gram === false ? (
             <>
-              {scanResult.is_bengal_gram === false && (
-                <AlertBanner
-                  severity="alert"
-                  title={t('disease.rejectedTitle')}
-                  message={t('disease.rejectedBody', {
-                    subject: scanResult.detected_subject || 'Non-Bengal-Gram input',
-                    reason: scanResult.verification_reason || '',
-                  })}
-                />
-              )}
+              <AlertBanner
+                severity="alert"
+                title={t('disease.rejectedTitle')}
+                message={t('disease.rejectedBody', {
+                  subject: scanResult.detected_subject || 'Non-Bengal-Gram input',
+                  reason: scanResult.verification_reason || '',
+                })}
+              />
 
               <section className="section-card" aria-labelledby="diagnostic-output-heading">
                 <div className="section-card-header">
@@ -433,54 +435,13 @@ export function DiseaseScreening() {
                     <h3 id="diagnostic-output-heading" className="section-card-title">
                       {t('disease.outputTitle')}
                     </h3>
-                    <div className="section-card-sub mono-num">
-                      {scanResult.scan_id
-                        ? `ID ${scanResult.scan_id.slice(0, 8)}`
-                        : t('disease.notPersistedLabel')}{' '}
-                      · {talukNameById(scanResult.taluk_id)} · {scanResult.inference_mode}
+                    <div className="section-card-sub">
+                      {t('disease.notPersistedLabel')} · {talukNameById(scanResult.taluk_id)}
                     </div>
                   </div>
-                  <span
-                    className={`status-tag ${
-                      scanResult.is_bengal_gram === false
-                        ? 'status-tag--attention'
-                        : scanResult.predicted_class === 'Healthy'
-                        ? 'status-tag--optimal'
-                        : 'status-tag--attention'
-                    }`}
-                  >
-                    {scanResult.is_bengal_gram === false
-                      ? t('disease.rejectedBadge')
-                      : formatDiseaseClass(scanResult.predicted_class, t)}
+                  <span className="status-tag status-tag--attention">
+                    {t('disease.rejectedBadge')}
                   </span>
-                </div>
-
-                {/* Bengal Gram Eligibility Gate Verification Bar */}
-                <div
-                  className={`verification-strip ${
-                    scanResult.is_bengal_gram === false
-                      ? 'verification-strip--rejected'
-                      : 'verification-strip--ok'
-                  }`}
-                >
-                  <div className="verification-top-row">
-                    <strong>
-                      {scanResult.is_bengal_gram === false
-                        ? t('disease.rejectedBadge')
-                        : t('disease.verifiedLabel')}
-                      {' · '}
-                      {t('disease.subjectLabel')}: {scanResult.detected_subject || 'Bengal Gram'}
-                    </strong>
-                    <span className="mono-num">
-                      {t('disease.bgMatchLabel')}:{' '}
-                      {(Number(scanResult.bengal_gram_confidence ?? 0.75) * 100).toFixed(0)}%
-                    </span>
-                  </div>
-                  {scanResult.verification_reason && (
-                    <div style={{ color: 'var(--ink-secondary)' }}>
-                      {scanResult.verification_reason}
-                    </div>
-                  )}
                 </div>
 
                 <div className="diagnostic-top-grid">
@@ -491,27 +452,125 @@ export function DiseaseScreening() {
                           {t('disease.lowBandwidthHiddenImg')}
                         </p>
                         <div className="mono-num" style={{ wordBreak: 'break-all' }}>
-                          {extractFilename(scanResult.image_url || selectedFile?.name)}
+                          {extractFilename(selectedFile?.name)}
                         </div>
                       </div>
                     ) : (
                       <img
-                        src={scanResult.image_url || previewUrl}
-                        alt={`Screened specimen — ${scanResult.predicted_class}`}
+                        src={previewUrl}
+                        alt={`Rejected upload — ${scanResult.detected_subject || 'Non-chickpea'}`}
                         className="diagnostic-image"
                       />
                     )}
-                    {scanResult.image_url && (
-                      <a
-                        href={scanResult.image_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{ fontSize: '11px', color: 'var(--series-blue)' }}
-                      >
-                        {t('disease.openImage')}
-                      </a>
-                    )}
                   </div>
+
+                  <div className="diagnostic-summary">
+                    <div className="dossier-box dossier-box--rejected">
+                      <span className="dossier-label">{t('disease.subjectLabel')}</span>
+                      <p className="dossier-text" style={{ fontWeight: 600 }}>
+                        {scanResult.detected_subject}
+                      </p>
+                      <p className="dossier-text" style={{ color: 'var(--ink-secondary)' }}>
+                        {scanResult.verification_reason}
+                      </p>
+                    </div>
+
+                    {scanResult.disease_info?.precautions?.length > 0 && (
+                      <div className="dossier-box dossier-box--precautions">
+                        <span className="dossier-label">{t('disease.precautionsLabel')}</span>
+                        <ul className="dossier-list">
+                          {scanResult.disease_info.precautions.slice(0, 2).map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="dossier-box">
+                      <span className="dossier-label">{t('disease.rejectionStepsTitle')}</span>
+                      <ul className="dossier-list">
+                        {scanResult.recommended_actions.map((stepText) => (
+                          <li key={stepText}>{stepText}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </>
+          ) : (
+            <section className="section-card" aria-labelledby="diagnostic-output-heading">
+              <div className="section-card-header">
+                <div>
+                  <h3 id="diagnostic-output-heading" className="section-card-title">
+                    {t('disease.outputTitle')}
+                  </h3>
+                  <div className="section-card-sub">
+                    {scanResult.scan_id
+                      ? `ID ${scanResult.scan_id.slice(0, 8)}`
+                      : t('disease.notPersistedLabel')}{' '}
+                    · {talukNameById(scanResult.taluk_id)} ·{' '}
+                    {scanResult.inference_mode === 'GEMINI_VISION_HYBRID'
+                      ? t('disease.engineGeminiVision')
+                      : scanResult.inference_mode === 'TRAINED_MODEL'
+                      ? t('disease.engineTrainedModel')
+                      : t('disease.engineOfflineCv')}
+                  </div>
+                </div>
+                <span
+                  className={`status-tag ${
+                    scanResult.predicted_class === 'Healthy'
+                      ? 'status-tag--optimal'
+                      : 'status-tag--attention'
+                  }`}
+                >
+                  {formatDiseaseClass(scanResult.predicted_class, t)}
+                </span>
+              </div>
+
+              {/* Honest Crop Verification Strip */}
+              <div className="verification-strip verification-strip--ok">
+                <div className="verification-top-row">
+                  <strong>
+                    {scanResult.inference_mode === 'GEMINI_VISION_HYBRID'
+                      ? t('disease.verifiedAiLabel')
+                      : t('disease.verifiedLabel')}
+                  </strong>
+                  <span style={{ color: 'var(--ink-secondary)' }}>
+                    {scanResult.detected_subject}
+                  </span>
+                </div>
+              </div>
+
+              <div className="diagnostic-top-grid">
+                <div className="diagnostic-image-box">
+                  {lowBandwidth ? (
+                    <div style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
+                      <p style={{ margin: '0 0 6px' }}>
+                        {t('disease.lowBandwidthHiddenImg')}
+                      </p>
+                      <div className="mono-num" style={{ wordBreak: 'break-all' }}>
+                        {extractFilename(scanResult.image_url || selectedFile?.name)}
+                      </div>
+                    </div>
+                  ) : (
+                    <img
+                      src={scanResult.image_url || previewUrl}
+                      alt={`Screened specimen — ${scanResult.predicted_class}`}
+                      className="diagnostic-image"
+                    />
+                  )}
+                  {scanResult.image_url && (
+                    <a
+                      href={scanResult.image_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ fontSize: '11px', color: 'var(--series-blue)' }}
+                    >
+                      {t('disease.openImage')}
+                    </a>
+                  )}
+                </div>
 
                 <div className="diagnostic-summary">
                   <div className="diagnostic-class-row">
@@ -520,13 +579,18 @@ export function DiseaseScreening() {
                     </h4>
                     <div className="mono-num" style={{ fontSize: '16px', fontWeight: 600 }}>
                       {t('disease.confidence')}:{' '}
-                      {(Number(scanResult.confidence) * 100).toFixed(1)}%
+                      {(Number(scanResult.confidence) * 100).toFixed(0)}%
                     </div>
                   </div>
 
-                  <div style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                    {scanResult.confidence_bounds}
-                  </div>
+                  {scanResult.disease_info?.causal_agent && (
+                    <div style={{ fontSize: '12.5px', color: 'var(--ink-secondary)' }}>
+                      <strong style={{ color: 'var(--ink-primary)' }}>
+                        {t('disease.causalAgent')}:{' '}
+                      </strong>
+                      {scanResult.disease_info.causal_agent}
+                    </div>
+                  )}
 
                   {/* Pixel Tissue Breakdown Bars */}
                   <div className="tissue-bars" aria-label={t('disease.tissueTitle')}>
@@ -534,7 +598,7 @@ export function DiseaseScreening() {
                       <div className="tissue-label-row">
                         <span>{t('disease.tissueGreen')}</span>
                         <span className="mono-num">
-                          {Number(scanResult.green_pct).toFixed(2)}%
+                          {Number(scanResult.green_pct).toFixed(1)}%
                         </span>
                       </div>
                       <div className="tissue-track">
@@ -549,7 +613,7 @@ export function DiseaseScreening() {
                       <div className="tissue-label-row">
                         <span>{t('disease.tissueChlorosis')}</span>
                         <span className="mono-num">
-                          {Number(scanResult.chlorosis_pct).toFixed(2)}%
+                          {Number(scanResult.chlorosis_pct).toFixed(1)}%
                         </span>
                       </div>
                       <div className="tissue-track">
@@ -566,7 +630,7 @@ export function DiseaseScreening() {
                       <div className="tissue-label-row">
                         <span>{t('disease.tissueNecrosis')}</span>
                         <span className="mono-num">
-                          {Number(scanResult.necrosis_pct).toFixed(2)}%
+                          {Number(scanResult.necrosis_pct).toFixed(1)}%
                         </span>
                       </div>
                       <div className="tissue-track">
@@ -579,93 +643,14 @@ export function DiseaseScreening() {
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Detailed Clinical Information & Precautions */}
-              {scanResult.disease_info && (
-                <div className="disease-dossier-section" aria-label={t('disease.dossierHeading')}>
-                  <h4 className="section-card-title">{t('disease.dossierHeading')}</h4>
-
-                  <div className="disease-dossier-grid">
-                    <div className="dossier-box dossier-box--full">
-                      <span className="dossier-label">{t('disease.causalAgent')}</span>
-                      <p className="dossier-text" style={{ fontWeight: 600 }}>
-                        {scanResult.disease_info.causal_agent}
-                      </p>
-                      <span className="dossier-label" style={{ marginTop: '4px' }}>
-                        {t('disease.overviewLabel')}
-                      </span>
-                      <p className="dossier-text">{scanResult.disease_info.overview}</p>
-                    </div>
-
-                    <div className="dossier-box">
-                      <span className="dossier-label">{t('disease.symptomsLabel')}</span>
-                      <ul className="dossier-list">
-                        {scanResult.disease_info.symptoms.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="dossier-box">
-                      <span className="dossier-label">{t('disease.triggersLabel')}</span>
-                      <p className="dossier-text">
-                        {scanResult.disease_info.favorable_conditions}
-                      </p>
-                      <span className="dossier-label" style={{ marginTop: '6px' }}>
-                        {t('disease.outlookLabel')}
-                      </span>
-                      <p className="dossier-text">
-                        {scanResult.disease_info.recovery_outlook}
-                      </p>
-                    </div>
-
-                    <div
-                      className={`dossier-box dossier-box--full ${
-                        scanResult.is_bengal_gram === false
-                          ? 'dossier-box--rejected'
-                          : 'dossier-box--precautions'
-                      }`}
-                    >
-                      <span className="dossier-label">{t('disease.precautionsLabel')}</span>
-                      <ul className="dossier-list">
-                        {scanResult.disease_info.precautions.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="dossier-box">
-                      <span className="dossier-label">{t('disease.preventionLabel')}</span>
-                      <ul className="dossier-list">
-                        {scanResult.disease_info.preventive_measures.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="dossier-box">
-                      <span className="dossier-label">{t('disease.relatedLabel')}</span>
-                      <ul className="dossier-list">
-                        {scanResult.disease_info.related_risks.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--ink-muted)' }}>
+                    {scanResult.confidence_bounds}
                   </div>
                 </div>
-              )}
-
-              {/* Honest Model Limitations Box */}
-              <div className="limitations-callout" role="note">
-                <strong style={{ color: 'var(--ink-primary)' }}>
-                  {t('disease.limitationsTitle')}:{' '}
-                </strong>
-                {scanResult.limitations}
               </div>
 
-              {/* Interactive KVK Hulkoti Action Checklist */}
+              {/* Priority 1: Interactive KVK Hulkoti Action Checklist */}
               <div className="checklist-section">
                 <div className="checklist-header">
                   <h4 className="section-card-title">{t('disease.checklistTitle')}</h4>
@@ -696,8 +681,102 @@ export function DiseaseScreening() {
                   })}
                 </div>
               </div>
-              </section>
-            </>
+
+              {/* Priority 2: Key Biosecurity Precautions */}
+              {scanResult.disease_info?.precautions?.length > 0 && (
+                <div className="disease-dossier-section" style={{ borderBottom: 'none', paddingTop: 0 }}>
+                  <div className="dossier-box dossier-box--precautions">
+                    <span className="dossier-label">{t('disease.precautionsLabel')}</span>
+                    <ul className="dossier-list">
+                      {scanResult.disease_info.precautions.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {/* Priority 3: Collapsible Clinical Reference Details */}
+              {scanResult.disease_info && (
+                <>
+                  <div className="advisory-actions-bar">
+                    <button
+                      type="button"
+                      className="disclosure-btn"
+                      aria-expanded={showDossier}
+                      onClick={() => setShowDossier((prev) => !prev)}
+                    >
+                      {showDossier ? (
+                        <ChevronDown size={14} aria-hidden="true" />
+                      ) : (
+                        <ChevronRight size={14} aria-hidden="true" />
+                      )}
+                      <span>
+                        {showDossier ? t('disease.hideDossier') : t('disease.showDossier')}
+                      </span>
+                    </button>
+                  </div>
+
+                  {showDossier && (
+                    <div className="disease-dossier-section" aria-label={t('disease.dossierHeading')}>
+                      <div className="disease-dossier-grid">
+                        <div className="dossier-box dossier-box--full">
+                          <span className="dossier-label">{t('disease.overviewLabel')}</span>
+                          <p className="dossier-text">{scanResult.disease_info.overview}</p>
+                        </div>
+
+                        <div className="dossier-box">
+                          <span className="dossier-label">{t('disease.symptomsLabel')}</span>
+                          <ul className="dossier-list">
+                            {scanResult.disease_info.symptoms.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="dossier-box">
+                          <span className="dossier-label">{t('disease.triggersLabel')}</span>
+                          <p className="dossier-text">
+                            {scanResult.disease_info.favorable_conditions}
+                          </p>
+                          <span className="dossier-label" style={{ marginTop: '6px' }}>
+                            {t('disease.outlookLabel')}
+                          </span>
+                          <p className="dossier-text">
+                            {scanResult.disease_info.recovery_outlook}
+                          </p>
+                        </div>
+
+                        <div className="dossier-box">
+                          <span className="dossier-label">{t('disease.preventionLabel')}</span>
+                          <ul className="dossier-list">
+                            {scanResult.disease_info.preventive_measures.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="dossier-box">
+                          <span className="dossier-label">{t('disease.relatedLabel')}</span>
+                          <ul className="dossier-list">
+                            {scanResult.disease_info.related_risks.map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="limitations-callout" style={{ margin: 0 }} role="note">
+                        <strong style={{ color: 'var(--ink-primary)' }}>
+                          {t('disease.limitationsTitle')}:{' '}
+                        </strong>
+                        {scanResult.limitations}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
           )}
         </div>
       </div>
