@@ -4,6 +4,7 @@ import { computeMarketRealization, fetchMarketPrices } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { PriceChart } from '../components/PriceChart';
+import { ReadAloudButton } from '../components/voice/ReadAloudButton';
 import { useApp } from '../context/AppContext';
 import { formatApmcName } from '../i18n/domainLabels';
 
@@ -195,6 +196,38 @@ export function MarketLedger() {
 
   const parsedAcreage = Number(calcForm.acreage) > 0 ? Number(calcForm.acreage) : 1;
 
+  const topYardRow = sortedLedger[0] || marketData?.ledger?.[0] || null;
+  const topYardEn = topYardRow
+    ? `Top yard ${topYardRow.apmc_name} modal price is ₹${Number(
+        topYardRow.modal_price_qtl
+      )}/qtl, ${
+        Number(topYardRow.vs_msp_inr) >= 0
+          ? `₹${Number(topYardRow.vs_msp_inr)} above`
+          : `₹${Math.abs(Number(topYardRow.vs_msp_inr))} below`
+      } RMS ${mspYear} MSP of ₹${Number(activeMspVal)}.`
+    : `RMS ${mspYear} MSP benchmark is ₹${Number(activeMspVal)}/qtl.`;
+
+  const topYardKn = topYardRow
+    ? `ಮುಂಚೂಣಿ ${formatApmcName(topYardRow.apmc_name, t)} ಎಪಿಎಂಸಿ ದರ ₹${Number(
+        topYardRow.modal_price_qtl
+      )}/qtl ಆಗಿದ್ದು, RMS ${mspYear} ಎಂಎಸ್‌ಪಿ ₹${Number(activeMspVal)} ಗಿಂತ ${
+        Number(topYardRow.vs_msp_inr) >= 0
+          ? `${Number(topYardRow.vs_msp_inr)} ರೂಪಾಯಿ ಹೆಚ್ಚು`
+          : `${Math.abs(Number(topYardRow.vs_msp_inr))} ರೂಪಾಯಿ ಕಡಿಮೆ`
+      }.`
+    : `RMS ${mspYear} ಎಂಎಸ್‌ಪಿ ಬೆಲೆ ₹${Number(activeMspVal)}/qtl ಇದೆ.`;
+
+  const realEn = realization
+    ? ` Calculated net harvest realization is ₹${Math.round(
+        Number(realization.net_realization_inr)
+      )} after ₹${Math.round(Number(realization.total_marketing_cost_inr))} haulage and mandi deductions.`
+    : '';
+  const realKn = realization
+    ? ` ಸಾಗಾಣಿಕೆ ಮತ್ತು ಮಂಡಿ ವೆಚ್ಚ ₹${Math.round(
+        Number(realization.total_marketing_cost_inr)
+      )} ಕಳೆದು ನಿಮ್ಮ ನಿವ್ವಳ ಆದಾಯ ₹${Math.round(Number(realization.net_realization_inr))} ರೂಪಾಯಿ ಆಗಿದೆ.`
+    : '';
+
   return (
     <div className="view-stack">
       <div className="view-header-bar">
@@ -202,8 +235,15 @@ export function MarketLedger() {
           <h2 className="view-title">{t('market.title')}</h2>
           <div className="view-meta-line">{t('market.subtitle')}</div>
         </div>
-        <div className="view-meta-tag mono-num">
-          {activeTalukLabel} · {variety}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <ReadAloudButton
+            speakKey="market_msp_summary"
+            textEn={`${topYardEn}${realEn}`}
+            textKn={`${topYardKn}${realKn}`}
+          />
+          <div className="view-meta-tag mono-num">
+            {activeTalukLabel} · {variety}
+          </div>
         </div>
       </div>
 

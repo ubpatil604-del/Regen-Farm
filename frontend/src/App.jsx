@@ -1,19 +1,25 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AlertBanner } from './components/AlertBanner';
 import { MobileNav } from './components/MobileNav';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
+import { VoiceAssistantBar } from './components/voice/VoiceAssistantBar';
 import { AppProvider, useApp } from './context/AppContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { VoiceProvider } from './context/VoiceContext';
 import { AuthCallback } from './views/Auth/AuthCallback';
 import { SignIn } from './views/Auth/SignIn';
 import { SignUp } from './views/Auth/SignUp';
 import { DiseaseScreening } from './views/DiseaseScreening';
 import { DistrictOverview } from './views/DistrictOverview';
+import { FarmerAssistant } from './views/FarmerAssistant';
 import { FieldLog } from './views/FieldLog';
 import { MarketLedger } from './views/MarketLedger';
 import { PlotAdvisory } from './views/PlotAdvisory';
+
+// Code-split public dashboard + Three.js engine so WebGL loads ONLY on "/"
+const PublicDashboard = lazy(() => import('./views/PublicDashboard'));
 
 function AuthGateHeader() {
   const { lang, setLang, lowBandwidth, setLowBandwidth, t } = useApp();
@@ -74,6 +80,32 @@ function MandatoryAuthRouter() {
   const { t } = useApp();
   const location = useLocation();
 
+  // Strictly mount PublicDashboard + Three.js ONLY when visiting "/"
+  if (location.pathname === '/') {
+    return (
+      <Suspense
+        fallback={
+          <div
+            style={{
+              minHeight: '100vh',
+              backgroundColor: '#F4EFE4',
+              color: '#141E16',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: "'IBM Plex Mono', monospace",
+              fontSize: '12px',
+            }}
+          >
+            KadaleKendra · Gadag...
+          </div>
+        }
+      >
+        <PublicDashboard />
+      </Suspense>
+    );
+  }
+
   if (authLoading) {
     return (
       <div className="auth-gate-shell">
@@ -128,7 +160,11 @@ function MandatoryAuthRouter() {
     return <Navigate to="/auth/callback" replace />;
   }
 
-  return <WorkbenchShell />;
+  return (
+    <VoiceProvider>
+      <WorkbenchShell />
+    </VoiceProvider>
+  );
 }
 
 function WorkbenchShell() {
@@ -161,12 +197,12 @@ function WorkbenchShell() {
   // DistrictOverview and PlotAdvisory render tailored contextual calcareous banners directly.
   const showGlobalCalcareousBanner =
     isCalcareousRisk &&
-    location.pathname !== '/' &&
-    location.pathname !== '/advisory' &&
+    location.pathname !== '/app/overview' &&
+    location.pathname !== '/app/advisory' &&
     location.pathname !== '/auth/callback';
 
   return (
-    <div className="workbench-shell">
+    <div className="workbench-shell workbench-has-voice">
       <Sidebar isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       <div className="workbench-main">
@@ -201,17 +237,26 @@ function WorkbenchShell() {
           )}
 
           <Routes>
-            <Route path="/" element={<DistrictOverview />} />
-            <Route path="/advisory" element={<PlotAdvisory />} />
-            <Route path="/disease" element={<DiseaseScreening />} />
-            <Route path="/market" element={<MarketLedger />} />
-            <Route path="/logs" element={<FieldLog />} />
-            <Route path="/signin" element={<Navigate to="/" replace />} />
-            <Route path="/signup" element={<Navigate to="/" replace />} />
+            <Route path="/app" element={<Navigate to="/app/overview" replace />} />
+            <Route path="/app/overview" element={<DistrictOverview />} />
+            <Route path="/app/advisory" element={<PlotAdvisory />} />
+            <Route path="/app/disease" element={<DiseaseScreening />} />
+            <Route path="/app/market" element={<MarketLedger />} />
+            <Route path="/app/logs" element={<FieldLog />} />
+            <Route path="/app/assistant" element={<FarmerAssistant />} />
+            <Route path="/assistant" element={<Navigate to="/app/assistant" replace />} />
+            <Route path="/advisory" element={<Navigate to="/app/advisory" replace />} />
+            <Route path="/disease" element={<Navigate to="/app/disease" replace />} />
+            <Route path="/market" element={<Navigate to="/app/market" replace />} />
+            <Route path="/logs" element={<Navigate to="/app/logs" replace />} />
+            <Route path="/signin" element={<Navigate to="/app/overview" replace />} />
+            <Route path="/signup" element={<Navigate to="/app/overview" replace />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/app/overview" replace />} />
           </Routes>
         </main>
+
+        {location.pathname !== '/app/assistant' && <VoiceAssistantBar />}
       </div>
 
       <MobileNav />

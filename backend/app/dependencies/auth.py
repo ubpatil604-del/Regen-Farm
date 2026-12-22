@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import threading
+import time
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+import httpx
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client
@@ -15,6 +19,27 @@ from app.db import get_db
 logger = logging.getLogger("rfin.auth")
 
 _BEARER_SCHEME = HTTPBearer(auto_error=False)
+_TOKEN_CACHE_TTL_SEC = 60.0
+_CACHE_LOCK = threading.Lock()
+_VERIFIED_TOKEN_CACHE: dict[tuple[int, str], tuple[AuthenticatedUser, float]] = {}
+
+
+def _is_transient_auth_error(exc: Exception) -> bool:
+    if isinstance(exc, (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError, httpx.NetworkError)):
+        return True
+    msg = str(exc).lower()
+    return any(
+        needle in msg
+        for needle in (
+            "timed out",
+            "timeout",
+            "handshake",
+            "connectionterminated",
+            "connection reset",
+            "connection aborted",
+            "temporarily unavailable",
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -95,12 +120,38 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    try:
-        user_resp = db.auth.get_user(token)
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.warning("Supabase JWT verification failed: %s", exc)
+    token_key = (id(db), hashlib.sha256(token.encode("utf-8")).hexdigest())
+    now = time.monotonic()
+    with _CACHE_LOCK:
+        cached = _VERIFIED_TOKEN_CACHE.get(token_key)
+        if cached and cached[1] > now:
+            return cached[0]
+
+    user_resp = None
+    last_exc: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            user_resp = db.auth.get_user(token)
+            last_exc = None
+            break
+        except HTTPException:
+            raise
+        except Exception as exc:
+            last_exc = exc
+            if attempt == 0 and _is_transient_auth_error(exc):
+                logger.warning("Transient Supabase auth error (%s); retrying once.", exc)
+                time.sleep(0.25)
+                continue
+            break
+
+    if last_exc is not None:
+        if _is_transient_auth_error(last_exc):
+            logger.warning("Supabase Auth unreachable: %s", last_exc)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Authentication service temporarily unreachable. Please retry.",
+            )
+        logger.warning("Supabase JWT verification failed: %s", last_exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired authentication session.",
@@ -117,4 +168,11 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    return _build_authenticated_user(user_obj)
+    authed_user = _build_authenticated_user(user_obj)
+    with _CACHE_LOCK:
+        if len(_VERIFIED_TOKEN_CACHE) > 256:
+            expired = [k for k, (_, exp) in _VERIFIED_TOKEN_CACHE.items() if exp <= now]
+            for k in expired:
+                _VERIFIED_TOKEN_CACHE.pop(k, None)
+        _VERIFIED_TOKEN_CACHE[token_key] = (authed_user, now + _TOKEN_CACHE_TTL_SEC)
+    return authed_user

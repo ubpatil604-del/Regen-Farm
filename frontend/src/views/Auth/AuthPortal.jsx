@@ -19,7 +19,11 @@ export function AuthPortal({ initialMode = 'signin' }) {
   }, [initialMode]);
 
   const redirectTarget =
-    (location.state && typeof location.state.from === 'string' && location.state.from) || '/';
+    (location.state &&
+      typeof location.state.from === 'string' &&
+      location.state.from !== '/' &&
+      location.state.from) ||
+    '/app/overview';
 
   // Shared credentials (kept smoothly across Sign In <-> Register swaps)
   const [email, setEmail] = useState('');
@@ -332,8 +336,8 @@ export function AuthPortal({ initialMode = 'signin' }) {
                   ? t('auth.signingUpBtn')
                   : t('auth.signUpBtn')
                 : submitting
-                ? t('auth.signingInBtn')
-                : t('auth.signInBtn')}
+                  ? t('auth.signingInBtn')
+                  : t('auth.signInBtn')}
             </button>
           </form>
 

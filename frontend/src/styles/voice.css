@@ -1,0 +1,385 @@
+/* ==========================================================================
+   KadaleKendra Accessible Voice I/O Styles (Authenticated 2D Workbench Only)
+   Strict tokens: #FFFFFF surface, #FAF9F6 subtle, #E4E2DA hairline borders,
+   #174D32 forest green, #B43228 terracotta alerts, zero pulses/gradients/neon.
+   ========================================================================== */
+
+.voice-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 32;
+  background-color: #faf9f6;
+  border-top: 1px solid #e4e2da;
+  padding: 10px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workbench-has-voice .workbench-content {
+  padding-bottom: 28px;
+}
+
+.voice-dock-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.voice-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.voice-hold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  background-color: #174d32;
+  border: 1px solid #174d32;
+  border-radius: 3px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color 140ms ease-out;
+}
+
+.voice-hold-btn:hover {
+  background-color: #103a25;
+}
+
+.voice-hold-btn.is-listening {
+  background-color: #b43228;
+  border-color: #b43228;
+}
+
+.voice-hold-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.voice-tap-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  background-color: #ffffff;
+  border: 1px solid #e4e2da;
+  border-radius: 3px;
+  color: #141e16;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.voice-tap-toggle.is-active {
+  border-color: #174d32;
+  color: #174d32;
+  background-color: #f0fdf4;
+}
+
+.voice-status-box {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.voice-status-line {
+  font-size: 12.5px;
+  color: #141e16;
+  line-height: 1.4;
+}
+
+.voice-status-muted {
+  font-size: 11.5px;
+  color: #4b5563;
+}
+
+/* Calm Flat Hairline Audio Level Track (Zero glow / neon / pulse) */
+.voice-meter-track {
+  width: 100%;
+  height: 4px;
+  background-color: #e4e2da;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.voice-meter-fill {
+  height: 100%;
+  background-color: #174d32;
+  transition: width 80ms linear;
+}
+
+/* Mandatory Confirmation Strip */
+.voice-confirm-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background-color: #ffffff;
+  border: 1px solid #e4e2da;
+  border-left: 4px solid #174d32;
+  border-radius: 2px;
+}
+
+.voice-confirm-strip.is-unknown {
+  border-left-color: #b45309;
+}
+
+.voice-confirm-copy {
+  flex: 1;
+  min-width: 220px;
+}
+
+.voice-confirm-reply {
+  font-size: 13px;
+  font-weight: 600;
+  color: #141e16;
+  line-height: 1.45;
+}
+
+.voice-confirm-transcript {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #4b5563;
+}
+
+.voice-confirm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.voice-yes-btn {
+  min-height: 48px;
+  padding: 0 18px;
+  background-color: #174d32;
+  border: 1px solid #174d32;
+  border-radius: 3px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.voice-yes-btn:hover {
+  background-color: #103a25;
+}
+
+.voice-retry-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  background-color: #ffffff;
+  border: 1px solid #e4e2da;
+  border-radius: 3px;
+  color: #141e16;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.voice-retry-btn:hover {
+  border-color: #b43228;
+  color: #b43228;
+}
+
+/* Noisy-field spoken example chips */
+.voice-chips-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.voice-example-chip {
+  min-height: 36px;
+  padding: 4px 10px;
+  background-color: #faf9f6;
+  border: 1px solid #e4e2da;
+  border-radius: 2px;
+  color: #174d32;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.voice-example-chip:hover {
+  border-color: #174d32;
+  background-color: #ffffff;
+}
+
+/* Mic Permission GOV.UK Amber Left-Border Notice */
+.voice-permission-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background-color: #fffbeb;
+  border: 1px solid #e4e2da;
+  border-left: 4px solid #b45309;
+  color: #141e16;
+  font-size: 12.5px;
+}
+
+/* Reusable ReadAloudButton Controls */
+.read-aloud-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.read-aloud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 11px;
+  background-color: #ffffff;
+  border: 1px solid #e4e2da;
+  border-radius: 2px;
+  color: #141e16;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.read-aloud-btn:hover {
+  border-color: #174d32;
+  color: #174d32;
+}
+
+.read-aloud-btn.is-active {
+  background-color: #174d32;
+  border-color: #174d32;
+  color: #ffffff;
+}
+
+.read-aloud-btn--prominent {
+  min-height: 44px;
+  padding: 0 14px;
+  border-color: #174d32;
+  color: #174d32;
+  background-color: #f0fdf4;
+  font-size: 13px;
+}
+
+.read-aloud-slow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 9px;
+  background-color: #faf9f6;
+  border: 1px solid #e4e2da;
+  border-radius: 2px;
+  color: #4b5563;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.read-aloud-slow-btn.is-active {
+  background-color: #ffffff;
+  border-color: #174d32;
+  color: #174d32;
+  font-weight: 600;
+}
+
+/* PlotAdvisory active spoken step border highlight */
+.advisory-brief-item.is-voice-active {
+  border-left: 3px solid #174d32;
+  padding-left: 10px;
+  background-color: #faf9f6;
+}
+
+/* FieldLog Voice Dictation Button & Subtle Mono Badge */
+.dictate-note-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  width: 100%;
+  padding: 0 14px;
+  background-color: #faf9f6;
+  border: 1px solid #174d32;
+  border-radius: 2px;
+  color: #174d32;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dictate-note-btn:hover {
+  background-color: #f0fdf4;
+}
+
+.voice-mode-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  background-color: #faf9f6;
+  border: 1px solid #e4e2da;
+  border-radius: 2px;
+  color: #174d32;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+/* Mobile Touch Target Rules (375px) */
+@media (max-width: 640px) {
+  .voice-dock {
+    padding: 10px 12px;
+    bottom: 58px;
+  }
+
+  .workbench-has-voice .workbench-content {
+    padding-bottom: 132px;
+  }
+
+  .read-aloud-btn,
+  .read-aloud-slow-btn {
+    min-height: 44px;
+  }
+
+  .voice-hold-btn {
+    flex: 1;
+  }
+
+  .voice-yes-btn,
+  .voice-retry-btn {
+    flex: 1;
+  }
+}

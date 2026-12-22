@@ -51,6 +51,17 @@ class Settings(BaseSettings):
     mymemory_email: str = ""
     translate_timeout_seconds: float = 5.0
 
+    # Pluggable Bilingual Voice I/O (browser_only | bhashini | whisper)
+    voice_provider: str = "browser_only"
+    bhashini_user_id: str = ""
+    bhashini_api_key: str = ""
+    voice_timeout_seconds: float = 10.0
+
+    # Configurable Gadag Extension Helplines (leave local numbers blank until verified)
+    kvk_hulkoti_phone: str = ""
+    rsk_gadag_phone: str = ""
+    kisan_call_centre: str = "1800-180-1551"
+
     data_dir: str = "./data"
 
     @property
@@ -84,6 +95,17 @@ class Settings(BaseSettings):
     def has_gemini_key(self) -> bool:
         key = self.gemini_api_key.strip()
         return bool(key) and not key.lower().startswith("your-")
+
+    @property
+    def has_bhashini_keys(self) -> bool:
+        uid = self.bhashini_user_id.strip()
+        key = self.bhashini_api_key.strip()
+        return (
+            bool(uid)
+            and bool(key)
+            and not uid.lower().startswith("your-")
+            and not key.lower().startswith("your-")
+        )
 
 
 @lru_cache

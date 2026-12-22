@@ -2,7 +2,7 @@ const DEFAULT_TIMEOUT_MS = 12000;
 
 export function getApiBaseUrl() {
   const configured = import.meta.env.VITE_API_BASE_URL;
-  return (configured && String(configured).trim().replace(/\/+$/, '')) || 'http://localhost:8000';
+  return (configured && String(configured).trim().replace(/\/+$/, '')) || 'http://127.0.0.1:8000';
 }
 
 export class ApiError extends Error {
@@ -30,7 +30,11 @@ export async function apiRequest(path, options = {}) {
   const url = `${baseUrl}${normalizedPath}`;
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   const onExternalAbort = () => controller.abort();
   if (externalSignal) {
@@ -86,6 +90,10 @@ export async function apiRequest(path, options = {}) {
       throw err;
     }
     if (err && err.name === 'AbortError') {
+      // Preserve caller-triggered cancellations (route/taluk switches) instead of flashing timeout banners
+      if (!timedOut && externalSignal?.aborted) {
+        throw err;
+      }
       throw new ApiError(`Request timed out after ${timeoutMs} ms`, {
         status: 408,
         detail: 'Timeout',
@@ -167,7 +175,7 @@ export function analyzeDiseaseScan(file, talukId, options = {}) {
   formData.append('capture_source', captureSource);
   const query = new URLSearchParams({ lang }).toString();
   return apiPost(`/api/disease/analyze?${query}`, formData, {
-    timeoutMs: 30000,
+    timeoutMs: 60000,
     ...rest,
   });
 }
@@ -244,4 +252,90 @@ export async function downloadFieldLogsCsv(filters = {}) {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(objectUrl);
+}
+
+export function postVoiceCommand(
+  { transcript = '', audioBlob = null, lang = 'kn', activeTaluk = 'gadag' },
+  token,
+  options = {}
+) {
+  if (audioBlob) {
+    const formData = new FormData();
+    formData.append('file', audioBlob, 'voice_input.webm');
+    formData.append('lang', lang);
+    formData.append('active_taluk', activeTaluk);
+    if (transcript) {
+      formData.append('transcript', transcript);
+    }
+    return apiPost('/api/voice/command', formData, {
+      token,
+      timeoutMs: 25000,
+      ...options,
+    });
+  }
+  return apiPost(
+    '/api/voice/command',
+    {
+      transcript,
+      lang,
+      active_taluk: activeTaluk,
+    },
+    { token, timeoutMs: 15000, ...options }
+  );
+}
+
+export function postVoiceSpeak({ text, lang = 'kn', slow = false }, token, options = {}) {
+  return apiPost(
+    '/api/voice/speak',
+    { text, lang, slow },
+    { token, timeoutMs: 15000, ...options }
+  );
+}
+
+export function postVoiceConfirm(payload, token, options = {}) {
+  return apiPost('/api/voice/confirm', payload, {
+    token,
+    timeoutMs: 15000,
+    ...options,
+  });
+}
+
+export function postChatMessage(payload, token, options = {}) {
+  return apiPost('/api/chat/message', payload, {
+    token,
+    timeoutMs: 20000,
+    ...options,
+  });
+}
+
+export function fetchChatConversations(token, options = {}) {
+  return apiGet('/api/chat/conversations', {
+    token,
+    timeoutMs: 12000,
+    ...options,
+  });
+}
+
+export function fetchChatHistory(conversationId, token, options = {}) {
+  return apiGet(`/api/chat/conversations/${encodeURIComponent(conversationId)}`, {
+    token,
+    timeoutMs: 12000,
+    ...options,
+  });
+}
+
+export function postChatEscalate(payload, token, options = {}) {
+  return apiPost('/api/chat/escalate', payload, {
+    token,
+    timeoutMs: 15000,
+    ...options,
+  });
+}
+
+export function postChatReset(payload, token, options = {}) {
+  return apiPost('/api/chat/reset', payload, {
+    token,
+    timeoutMs: 12000,
+    ...options,
+  });
 }

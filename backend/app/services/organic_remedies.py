@@ -408,3 +408,11 @@ def build_organic_protocol(
     if entry is None:
         return None
     return entry.to_schema(lang)
+
+
+def get_organic_protocol(
+    predicted_class: LeafDiagnosisLabel,
+    lang: SupportedLang = "en",
+) -> Optional[OrganicTreatmentProtocol]:
+    """Public read helper exposing verified KVK Hulkoti organic protocols across services."""
+    return build_organic_protocol(predicted_class, lang=lang)

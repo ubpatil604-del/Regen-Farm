@@ -77,8 +77,22 @@ def create_field_log(
         "observed_outcome": payload.observed_outcome,
         "yield_qtl_per_acre": payload.yield_qtl_per_acre,
         "notes": payload.notes,
+        "input_mode": payload.input_mode,
+        "spoken_transcript": payload.spoken_transcript,
     }
-    res = db.table("field_logs").insert(insert_data).execute()
+    try:
+        res = db.table("field_logs").insert(insert_data).execute()
+    except Exception as exc:
+        msg = str(exc).lower()
+        if any(tok in msg for tok in ("pgrst204", "42703", "schema cache", "column")):
+            core_data = {
+                k: v
+                for k, v in insert_data.items()
+                if k not in ("input_mode", "spoken_transcript")
+            }
+            res = db.table("field_logs").insert(core_data).execute()
+        else:
+            raise
     rows = res.data or []
     if not rows:
         raise HTTPException(status_code=500, detail="Failed to insert field_log into Supabase.")

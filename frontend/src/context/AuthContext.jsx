@@ -12,15 +12,15 @@ const POST_AUTH_REDIRECT_KEY = 'post_auth_redirect';
 const AuthContext = createContext(null);
 
 function normalizeSafeRedirectPath(rawPath) {
-  if (!rawPath || typeof rawPath !== 'string') return '/advisory';
+  if (!rawPath || typeof rawPath !== 'string') return '/app/overview';
   const trimmed = rawPath.trim();
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/auth/')) {
-    return '/advisory';
+    return '/app/overview';
   }
   return trimmed;
 }
 
-export function getSavedPostAuthRedirect(fallback = '/advisory') {
+export function getSavedPostAuthRedirect(fallback = '/app/overview') {
   try {
     const saved = window.sessionStorage.getItem(POST_AUTH_REDIRECT_KEY);
     return normalizeSafeRedirectPath(saved || fallback);
@@ -47,6 +47,13 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState('');
 
   const syncedProfileIdRef = useRef('');
+  const sessionTokenRef = useRef('');
+  const loadedTokenRef = useRef('');
+  const inflightProfileRef = useRef(null);
+
+  useEffect(() => {
+    sessionTokenRef.current = session?.access_token || '';
+  }, [session?.access_token]);
 
   const applyAccountPreferences = useCallback(
     (profile) => {
@@ -63,26 +70,57 @@ export function AuthProvider({ children }) {
   );
 
   const refreshAccountProfile = useCallback(
-    async (explicitToken = null) => {
-      const accessToken = explicitToken || session?.access_token;
+    async (explicitToken = null, { force = false } = {}) => {
+      const accessToken = explicitToken || sessionTokenRef.current;
       if (!accessToken) {
+        loadedTokenRef.current = '';
         setAccountProfile(null);
         return null;
       }
-      setProfileLoading(true);
-      try {
-        const profile = await fetchAccountMe(accessToken);
-        setAccountProfile(profile);
-        applyAccountPreferences(profile);
-        return profile;
-      } catch (err) {
-        setAuthError(err?.message || 'Could not load farmer profile.');
+
+      if (!force && loadedTokenRef.current === accessToken && !inflightProfileRef.current) {
         return null;
-      } finally {
-        setProfileLoading(false);
       }
+      if (inflightProfileRef.current?.token === accessToken) {
+        return inflightProfileRef.current.promise;
+      }
+
+      setProfileLoading(true);
+      const promise = (async () => {
+        try {
+          const profile = await fetchAccountMe(accessToken);
+          loadedTokenRef.current = accessToken;
+          setAuthError('');
+          setAccountProfile(profile);
+          applyAccountPreferences(profile);
+          return profile;
+        } catch (err) {
+          // Clear dead/revoked local JWTs immediately instead of looping 401 calls
+          if (err?.status === 401) {
+            loadedTokenRef.current = '';
+            syncedProfileIdRef.current = '';
+            setAccountProfile(null);
+            setSession(null);
+            setAuthError('');
+            if (supabase) {
+              await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+            }
+            return null;
+          }
+          setAuthError(err?.message || 'Could not load farmer profile.');
+          return null;
+        } finally {
+          if (inflightProfileRef.current?.token === accessToken) {
+            inflightProfileRef.current = null;
+          }
+          setProfileLoading(false);
+        }
+      })();
+
+      inflightProfileRef.current = { token: accessToken, promise };
+      return promise;
     },
-    [session?.access_token, applyAccountPreferences]
+    [applyAccountPreferences]
   );
 
   useEffect(() => {
@@ -98,6 +136,7 @@ export function AuthProvider({ children }) {
       .then(({ data }) => {
         if (!active) return;
         const nextSession = data?.session || null;
+        sessionTokenRef.current = nextSession?.access_token || '';
         setSession(nextSession);
         setAuthLoading(false);
         if (nextSession?.access_token) {
@@ -108,13 +147,20 @@ export function AuthProvider({ children }) {
         if (active) setAuthLoading(false);
       });
 
-    const { data: subData } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: subData } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
-      setSession(nextSession || null);
-      if (nextSession?.access_token) {
-        refreshAccountProfile(nextSession.access_token);
+      const nextToken = nextSession?.access_token || '';
+      sessionTokenRef.current = nextToken;
+      setSession((prev) =>
+        (prev?.access_token || '') === nextToken ? prev : nextSession || null
+      );
+      if (nextToken) {
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || loadedTokenRef.current !== nextToken) {
+          refreshAccountProfile(nextToken);
+        }
       } else {
         syncedProfileIdRef.current = '';
+        loadedTokenRef.current = '';
         setAccountProfile(null);
       }
     });
@@ -173,7 +219,7 @@ export function AuthProvider({ children }) {
     [refreshAccountProfile]
   );
 
-  const signInWithGoogle = useCallback(async (redirectPath = '/advisory') => {
+  const signInWithGoogle = useCallback(async (redirectPath = '/app/overview') => {
     if (!supabase) {
       return { error: { code: 'not_configured', message: 'Supabase Auth is not configured in frontend/.env.' } };
     }
@@ -241,10 +287,12 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(async () => {
     syncedProfileIdRef.current = '';
+    loadedTokenRef.current = '';
+    sessionTokenRef.current = '';
     setAccountProfile(null);
     setSession(null);
     if (supabase) {
-      await supabase.auth.signOut().catch(() => {});
+      await supabase.auth.signOut().catch(() => { });
     }
   }, []);
 

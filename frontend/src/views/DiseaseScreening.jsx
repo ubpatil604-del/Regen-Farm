@@ -4,7 +4,9 @@ import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
 import { LiveCameraCapture } from '../components/LiveCameraCapture';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { ReadAloudButton } from '../components/voice/ReadAloudButton';
 import { useApp } from '../context/AppContext';
+import { useVoice } from '../context/VoiceContext';
 import { formatDiseaseClass, formatPlantPart } from '../i18n/domainLabels';
 import { translateLeafScanResultToKn } from '../i18n/dynamicTranslate';
 import {
@@ -13,8 +15,57 @@ import {
   REFERENCE_LEAF_SAMPLES,
 } from '../utils/referenceLeafSamples';
 
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 15 * 1024 * 1024;
+const TRANSPORT_COMPACT_THRESHOLD_BYTES = 3.5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+
+/**
+ * Resize large 3.5-15 MB smartphone photos safely on-device before upload
+ * so serverless proxies with ~4.5 MB request caps accept high-res images reliably.
+ */
+async function prepareUploadPayload(file) {
+  if (!file || file.size <= TRANSPORT_COMPACT_THRESHOLD_BYTES) {
+    return file;
+  }
+
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('read_failed'));
+      reader.readAsDataURL(file);
+    });
+
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('decode_failed'));
+      el.src = String(dataUrl);
+    });
+
+    const maxSide = 1920;
+    const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+    const targetW = Math.max(1, Math.round((img.width || maxSide) * scale));
+    const targetH = Math.max(1, Math.round((img.height || maxSide) * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob((res) => resolve(res), 'image/jpeg', 0.9)
+    );
+    if (!blob || blob.size >= file.size) return file;
+
+    const baseName = (file.name || 'leaf-scan').replace(/\.[^.]+$/, '');
+    return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
 
 const CONDITION_MATRIX_KEYS = [
   { condition: 'Healthy', keyPrefix: 'healthy' },
@@ -22,6 +73,14 @@ const CONDITION_MATRIX_KEYS = [
   { condition: 'Ascochyta Blight', keyPrefix: 'ascochyta' },
   { condition: 'Dry Root Rot', keyPrefix: 'dryRoot' },
 ];
+
+const KN_DISEASE_SPEECH_LABELS = {
+  Healthy: 'ಆರೋಗ್ಯಕರ',
+  'Fusarium Wilt': 'ಫ್ಯುಸೇರಿಯಂ ಸೊರಗು ರೋಗ',
+  'Ascochyta Blight': 'ಅಸ್ಕೋಕೈಟಾ ಬ್ಲೈಟ್ (ಚುಕ್ಕೆ ರೋಗ)',
+  'Dry Root Rot': 'ಒಣ ಬೇರು ಕೊಳೆ ರೋಗ',
+  'Not Bengal Gram': 'ಕಡಲೆ ಬೆಳೆಯಲ್ಲ',
+};
 
 function extractFilename(url) {
   if (!url) return 'specimen.png';
@@ -71,6 +130,45 @@ export function DiseaseScreening() {
   const [heatmapOpacity, setHeatmapOpacity] = useState(75);
 
   const scanResult = scanByLang[lang] || scanByLang.en || null;
+  const { cameraAutoTriggerNonce } = useVoice();
+
+  useEffect(() => {
+    if (cameraAutoTriggerNonce > 0) {
+      setInputMode('camera');
+    }
+  }, [cameraAutoTriggerNonce]);
+
+  const composeDiagnosisSpeech = (rec, isKnMode) => {
+    if (!rec) return '';
+    const op = rec.organic_protocol;
+    const knClassLabel =
+      KN_DISEASE_SPEECH_LABELS[rec.predicted_class] || rec.predicted_class;
+    const parts = [
+      isKnMode
+        ? `ರೋಗ ಪತ್ತೆ ಫಲಿತಾಂಶ: ${knClassLabel}. ವಿಶ್ವಾಸಾರ್ಹತೆ ${Math.round(
+            Number(rec.confidence || 0) * 100
+          )} ಶೇಕಡಾ.`
+        : `Detected condition: ${rec.predicted_class}. Confidence ${Math.round(
+            Number(rec.confidence || 0) * 100
+          )} percent.`,
+      rec.xai?.uncertainty_note || rec.limitations || '',
+    ];
+    if (op) {
+      parts.push(op.summary_banner || '');
+      [op.containment, op.bio_inputs, op.soil_water_rule, op.next_season_prevention].forEach(
+        (sec) => {
+          if (!sec) return;
+          parts.push(`${sec.title}. ${sec.summary}. ${(sec.steps || []).join('. ')}`);
+        }
+      );
+    } else if (Array.isArray(rec.recommended_actions)) {
+      parts.push(rec.recommended_actions.join('. '));
+    }
+    return parts.filter(Boolean).join(' ');
+  };
+
+  const diagnosisSpeechEn = composeDiagnosisSpeech(scanByLang.en || scanResult, false);
+  const diagnosisSpeechKn = composeDiagnosisSpeech(scanByLang.kn || scanResult, true);
 
   useEffect(() => {
     let active = true;
@@ -153,7 +251,8 @@ export function DiseaseScreening() {
     setUploadError('');
     setIsAnalyzing(true);
     try {
-      const result = await analyzeDiseaseScan(fileToUpload, selectedTalukRecord.id, {
+      const uploadPayload = await prepareUploadPayload(fileToUpload);
+      const result = await analyzeDiseaseScan(uploadPayload, selectedTalukRecord.id, {
         lang,
         captureSource: sourceOverride,
       });
@@ -274,7 +373,7 @@ export function DiseaseScreening() {
               {t('disease.uploadPanelTitle')}
             </h3>
             <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
-              JPG / PNG ≤ 4 MB
+              JPG / PNG ≤ 15 MB
             </span>
           </div>
 
@@ -914,6 +1013,17 @@ export function DiseaseScreening() {
                   </div>
                 </section>
               )}
+
+              <div style={{ margin: '12px 0' }}>
+                <ReadAloudButton
+                  prominent
+                  speakKey="disease_diagnosis_organic"
+                  labelEn={t('voice.listenDiagnosisBtn')}
+                  labelKn={t('voice.listenDiagnosisBtn')}
+                  textEn={diagnosisSpeechEn}
+                  textKn={diagnosisSpeechKn}
+                />
+              </div>
 
               {/* Priority 1: Interactive KVK Hulkoti Action Checklist */}
               <div className="checklist-section">

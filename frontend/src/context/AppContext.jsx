@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchOverview,
   fetchWeather,
@@ -61,6 +61,10 @@ export function AppProvider({ children }) {
   const [lang, setLangState] = useState(detectInitialLang);
   const [lowBandwidth, setLowBandwidth] = useState(readStoredBandwidth);
   const [taluksList, setTaluksList] = useState(FALLBACK_GADAG_TALUKS);
+  const taluksListRef = useRef(FALLBACK_GADAG_TALUKS);
+  useEffect(() => {
+    taluksListRef.current = taluksList;
+  }, [taluksList]);
   const [overviewData, setOverviewData] = useState(null);
   const [overviewLang, setOverviewLang] = useState('en');
   const [isLoadingOverview, setIsLoadingOverview] = useState(true);
@@ -180,17 +184,14 @@ export function AppProvider({ children }) {
     return () => controller.abort();
   }, [activeTaluk, lang, loadOverview]);
 
-  const selectTaluk = useCallback(
-    (talukNameOrId) => {
-      const needle = String(talukNameOrId || '').trim().toLowerCase();
-      const matched = taluksList.find(
-        (item) =>
-          item.name_en.toLowerCase() === needle || item.id.toLowerCase() === needle
-      );
-      setActiveTaluk(matched ? matched.name_en : talukNameOrId);
-    },
-    [taluksList]
-  );
+  const selectTaluk = useCallback((talukNameOrId) => {
+    const needle = String(talukNameOrId || '').trim().toLowerCase();
+    const matched = taluksListRef.current.find(
+      (item) =>
+        item.name_en.toLowerCase() === needle || item.id.toLowerCase() === needle
+    );
+    setActiveTaluk(matched ? matched.name_en : talukNameOrId);
+  }, []);
 
   const selectedTalukRecord = useMemo(() => {
     const needle = activeTaluk.trim().toLowerCase();

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Mic } from 'lucide-react';
 import {
   createFieldLog,
   downloadFieldLogsCsv,
@@ -8,6 +8,7 @@ import {
 import { AlertBanner } from '../components/AlertBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
+import { useVoice } from '../context/VoiceContext';
 
 const VARIETIES = [
   'JG-11',
@@ -37,6 +38,7 @@ function formatLogDate(raw) {
 }
 
 export function FieldLog() {
+  const { startListening, openDictationConfirmation, isListening } = useVoice();
   const { lang, taluksList, selectedTalukRecord, translateDynamicTexts, t } = useApp();
 
   const [form, setForm] = useState({
@@ -259,6 +261,37 @@ export function FieldLog() {
             <h3 id="log-form-heading" className="section-card-title">
               {t('logs.formTitle')}
             </h3>
+          </div>
+
+          <div style={{ padding: '12px 16px 0' }}>
+            <button
+              type="button"
+              className="dictate-note-btn"
+              disabled={isListening}
+              onClick={() =>
+                startListening({
+                  dictationHandler: (spokenText) => {
+                    setForm((prev) => ({ ...prev, observed_outcome: spokenText }));
+                    setFormErrors((prev) => ({ ...prev, observed_outcome: undefined }));
+                    openDictationConfirmation({
+                      transcript: spokenText,
+                      talukId: form.taluk_id,
+                      variety: form.variety,
+                      onLogSaved: (savedRow) => {
+                        setLogs((prev) => [savedRow, ...prev]);
+                        setForm((prev) => ({ ...prev, observed_outcome: '' }));
+                      },
+                    });
+                  },
+                })
+              }
+            >
+              <Mic size={16} strokeWidth={2} aria-hidden="true" />
+              <span>{t('voice.dictateFieldNoteBtn')}</span>
+            </button>
+            <div className="field-hint" style={{ marginTop: 4 }}>
+              {t('voice.dictateHint')}
+            </div>
           </div>
 
           <form className="advisory-form" onSubmit={handleSubmit} noValidate>
@@ -542,7 +575,12 @@ export function FieldLog() {
                         <td>
                           <span className={`status-tag ${tagClass}`}>{tagText}</span>
                         </td>
-                        <td>{localizedOutcome}</td>
+                        <td>
+                          <span>{localizedOutcome}</span>
+                          {row.input_mode === 'voice' && (
+                            <span className="voice-mode-badge">{t('voice.voiceBadge')}</span>
+                          )}
+                        </td>
                         <td className="mono-num">
                           {row.yield_qtl_per_acre !== null &&
                           row.yield_qtl_per_acre !== undefined

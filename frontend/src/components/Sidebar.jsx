@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   LogIn,
   LogOut,
+  MessageSquare,
   Microscope,
   Sprout,
   TrendingUp,
@@ -14,11 +15,12 @@ import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
-  { to: '/', labelKey: 'nav.overview', Icon: LayoutGrid, end: true },
-  { to: '/advisory', labelKey: 'nav.advisory', Icon: Sprout, end: false },
-  { to: '/disease', labelKey: 'nav.disease', Icon: Microscope, end: false },
-  { to: '/market', labelKey: 'nav.market', Icon: TrendingUp, end: false },
-  { to: '/logs', labelKey: 'nav.logs', Icon: ClipboardList, end: false },
+  { to: '/app/overview', labelKey: 'nav.overview', Icon: LayoutGrid, end: true },
+  { to: '/app/advisory', labelKey: 'nav.advisory', Icon: Sprout, end: false },
+  { to: '/app/disease', labelKey: 'nav.disease', Icon: Microscope, end: false },
+  { to: '/app/market', labelKey: 'nav.market', Icon: TrendingUp, end: false },
+  { to: '/app/logs', labelKey: 'nav.logs', Icon: ClipboardList, end: false },
+  { to: '/app/assistant', labelKey: 'nav.assistant', Icon: MessageSquare, end: false },
 ];
 
 export function Sidebar({ isOpen, onClose }) {
@@ -185,9 +187,8 @@ export function Sidebar({ isOpen, onClose }) {
           <div className="sidebar-active-context">
             <span className="sidebar-context-taluk">{activeTalukLabel}</span>
             <span
-              className={`status-tag mono-num ${
-                isCalcareousRisk ? 'status-tag--attention' : 'status-tag--optimal'
-              }`}
+              className={`status-tag mono-num ${isCalcareousRisk ? 'status-tag--attention' : 'status-tag--optimal'
+                }`}
             >
               pH {activePh}
             </span>

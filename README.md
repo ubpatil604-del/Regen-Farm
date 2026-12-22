@@ -142,7 +142,7 @@ npm run build
 
 ### Step A — Deploy Backend (Vercel Python or Render / Railway)
 
-- **Vercel Python (`backend/vercel.json`):** Configured for `framework: "fastapi"` on Fluid Compute in Mumbai (`bom1`), matching Supabase `ap-south-1` (`backend/.vercelignore` excludes `.venv`, `.env*`, and tests; leaf uploads are capped at `4 MB` to fit Vercel Functions' `4.5 MB` body limit). Deploy from `backend/` using `vercel deploy --prod`.
+- **Vercel Python (`backend/vercel.json`):** Configured for `framework: "fastapi"` on Fluid Compute in Mumbai (`bom1`), matching Supabase `ap-south-1` (`backend/.vercelignore` excludes `.venv`, `.env*`, and tests; FastAPI accepts up to `15 MB` and the frontend automatically compacts photos over `3.5 MB` before upload to fit Vercel Functions' `4.5 MB` body limit). Deploy from `backend/` using `vercel deploy --prod`.
 - **Render / Railway (`render.yaml`):** Push this repository to GitHub (or select **New + -> Blueprint** in Render using the root `render.yaml` which pre-configures `rfin-gadag-bengalgram-api`), or set **Root Directory** to `backend` with Docker (`backend/Dockerfile`) / `backend/Procfile` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
 
 Configure these environment variables on your backend host (never commit `.env` files):
@@ -190,3 +190,16 @@ Complete these one-time dashboard steps so PKCE Google Sign-In works in both loc
      - `http://localhost:5173/auth/callback`
      - `https://rfin-gadag-bengalgram.vercel.app/auth/callback`
 3. Confirm migrations [003_farmer_accounts.sql](supabase/migrations/003_farmer_accounts.sql) and [004_google_oauth_profile.sql](supabase/migrations/004_google_oauth_profile.sql) are applied so `farmer_accounts` and `handle_new_user()` capture Google `full_name`, `avatar_url`, and trigger first-time Gadag taluk onboarding cleanly.
+
+---
+
+## Voice Accessibility Setup (`kn-IN` & `en-IN`)
+
+The authenticated workbench (`/app/*`) includes bilingual Kannada & English Voice Input (`Hold to Speak` / `Tap Mode` + spoken `Yes / Retry` confirmation) and Spoken Output (`Listen` + `0.85x Slow` playback across all 5 views).
+
+1. **Apply Database Migration:** Ensure [005_voice_accessibility.sql](supabase/migrations/005_voice_accessibility.sql) is applied (adds `input_mode` + `spoken_transcript` to `field_logs` and creates RLS-protected `voice_sessions`).
+2. **Default Zero-Key Browser Mode (`VOICE_PROVIDER=browser_only`):** Works out of the box using browser Web Speech Recognition (`kn-IN` / `en-IN`), bounded `MediaRecorder` fallback (`<= 15s` max, `3.5s` silence auto-stop), and on-device `window.speechSynthesis`. When **Low-Bandwidth Mode** is active, playback always uses zero-data device TTS without downloading server audio.
+3. **Optional Bhashini ULCA Production Upgrade:** Set these variables in `backend/.env`:
+   - `VOICE_PROVIDER=bhashini`
+   - `BHASHINI_USER_ID=<your-ulca-user-id>`
+   - `BHASHINI_API_KEY=<your-ulca-api-key>`

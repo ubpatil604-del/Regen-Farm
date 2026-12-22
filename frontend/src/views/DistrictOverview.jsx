@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { AlertBanner } from '../components/AlertBanner';
 import { GadagMap } from '../components/GadagMap';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { ReadAloudButton } from '../components/voice/ReadAloudButton';
 import { WeatherTelemetryCard } from '../components/WeatherTelemetryCard';
 import { useApp } from '../context/AppContext';
 import {
@@ -148,6 +149,49 @@ export function DistrictOverview() {
     lang === 'kn' ? activeTaluk.name_kn : activeTaluk.name_en;
 
   const phNum = Number(activeTaluk.default_ph);
+  const moistureIdxStr = Number(activeTaluk.avg_moisture_index).toFixed(2);
+  const apmcSpokenName = activeTaluk.nearest_apmc
+    ? formatApmcName(activeTaluk.nearest_apmc, t)
+    : 'Gadag';
+
+  const overviewSpeechEn = [
+    `${activeTaluk.name_en} taluk overview. Residual moisture index is ${moistureIdxStr}.`,
+    phNum > 7.8
+      ? `Warning: soil pH is ${phNum.toFixed(1)}, above the 7.8 calcareous alkalinity threshold with iron chlorosis risk.`
+      : `Soil pH is ${phNum.toFixed(1)}.`,
+    `Regenerative index score is ${regenScore.toFixed(1)} out of 100.`,
+    modalPrice !== null && modalPrice !== undefined
+      ? `Nearest ${activeTaluk.nearest_apmc || 'Gadag'} APMC modal price is ₹${Number(
+          modalPrice
+        )}/qtl, ${
+          Number(mspDelta) >= 0
+            ? `₹${Number(mspDelta)} above`
+            : `₹${Math.abs(Number(mspDelta))} below`
+        } RMS 2027-28 MSP.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const overviewSpeechKn = [
+    `${activeTaluk.name_kn} ತಾಲೂಕಿನ ಮಾಹಿತಿ. ಉಳಿಕೆ ತೇವಾಂಶ ಸೂಚ್ಯಂಕ ${moistureIdxStr} ಇದೆ.`,
+    phNum > 7.8
+      ? `ಎಚ್ಚರಿಕೆ: ಮಣ್ಣಿನ ಪಿಹೆಚ್ ${phNum.toFixed(1)} ಇದ್ದು, 7.8 ಕ್ಕಿಂತ ಹೆಚ್ಚಿರುವುದರಿಂದ ಸುಣ್ಣದ ಕ್ಷಾರೀಯ ಮತ್ತು ಕಬ್ಬಿಣ ಕೊರತೆ ಅಪಾಯವಿದೆ.`
+      : `ಮಣ್ಣಿನ ಪಿಹೆಚ್ ${phNum.toFixed(1)} ಇದೆ.`,
+    `ಪುನರುತ್ಪಾದಕ ಅಂಕ ನೂರಕ್ಕೆ ${regenScore.toFixed(1)} ಇದೆ.`,
+    modalPrice !== null && modalPrice !== undefined
+      ? `ಹತ್ತಿರದ ${apmcSpokenName} ಎಪಿಎಂಸಿ ದರ ₹${Number(
+          modalPrice
+        )}/qtl ಆಗಿದೆ, ಇದು RMS 2027-28 ಎಂಎಸ್‌ಪಿಗಿಂತ ${
+          Number(mspDelta) >= 0
+            ? `${Number(mspDelta)} ರೂಪಾಯಿ ಹೆಚ್ಚು`
+            : `${Math.abs(Number(mspDelta))} ರೂಪಾಯಿ ಕಡಿಮೆ`
+        }.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const calcareousSummary =
     matchesSelectedTaluk && overviewData.calcareous_risk?.summary
       ? overviewData.calcareous_risk.summary
@@ -162,9 +206,16 @@ export function DistrictOverview() {
           </h2>
           <div className="view-meta-line">{t('overview.subtitle')}</div>
         </div>
-        <div className="view-meta-tag mono-num">
-          {Number(activeTaluk.lat).toFixed(4)}°N, {Number(activeTaluk.lng).toFixed(4)}°E ·{' '}
-          {formatAgroZoneLabel(activeTaluk.agro_zone, lang)}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <ReadAloudButton
+            speakKey="overview_summary"
+            textEn={overviewSpeechEn}
+            textKn={overviewSpeechKn}
+          />
+          <div className="view-meta-tag mono-num">
+            {Number(activeTaluk.lat).toFixed(4)}°N, {Number(activeTaluk.lng).toFixed(4)}°E ·{' '}
+            {formatAgroZoneLabel(activeTaluk.agro_zone, lang)}
+          </div>
         </div>
       </div>
 

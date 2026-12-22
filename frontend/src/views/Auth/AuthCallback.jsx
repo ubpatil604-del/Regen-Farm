@@ -110,7 +110,7 @@ export function AuthCallback() {
           return;
         }
 
-        const target = getSavedPostAuthRedirect('/advisory');
+        const target = getSavedPostAuthRedirect('/app/overview');
         clearSavedPostAuthRedirect();
         navigate(target, { replace: true });
       } catch (err) {
@@ -125,7 +125,7 @@ export function AuthCallback() {
     return () => {
       active = false;
     };
-  }, [navigate, refreshAccountProfile, t]);
+  }, [navigate, refreshAccountProfile]);
 
   async function handleSaveOnboarding(event) {
     event.preventDefault();
@@ -140,7 +140,7 @@ export function AuthCallback() {
         },
         activeToken || null
       );
-      const target = getSavedPostAuthRedirect('/advisory');
+      const target = getSavedPostAuthRedirect('/app/overview');
       clearSavedPostAuthRedirect();
       navigate(target, { replace: true });
     } catch (err) {
@@ -223,14 +223,14 @@ export function AuthCallback() {
                 <div className="segmented-control" role="group" aria-label={t('auth.preferredLangLabel')}>
                   <button
                     type="button"
-                    className={preferredLang === 'en' ? 'is-active' : ''}
+                    className={`segmented-btn ${preferredLang === 'en' ? 'is-active' : ''}`}
                     onClick={() => setPreferredLang('en')}
                   >
                     English
                   </button>
                   <button
                     type="button"
-                    className={preferredLang === 'kn' ? 'is-active' : ''}
+                    className={`segmented-btn ${preferredLang === 'kn' ? 'is-active' : ''}`}
                     onClick={() => setPreferredLang('kn')}
                   >
                     ಕನ್ನಡ

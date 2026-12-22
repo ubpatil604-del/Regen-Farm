@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import {
   ClipboardList,
   LayoutGrid,
+  MessageSquare,
   Microscope,
   Sprout,
   TrendingUp,
@@ -9,11 +10,12 @@ import {
 import { useApp } from '../context/AppContext';
 
 const MOBILE_NAV_ITEMS = [
-  { to: '/', labelKey: 'navShort.overview', Icon: LayoutGrid, end: true },
-  { to: '/advisory', labelKey: 'navShort.advisory', Icon: Sprout, end: false },
-  { to: '/disease', labelKey: 'navShort.disease', Icon: Microscope, end: false },
-  { to: '/market', labelKey: 'navShort.market', Icon: TrendingUp, end: false },
-  { to: '/logs', labelKey: 'navShort.logs', Icon: ClipboardList, end: false },
+  { to: '/app/overview', labelKey: 'navShort.overview', Icon: LayoutGrid, end: true },
+  { to: '/app/advisory', labelKey: 'navShort.advisory', Icon: Sprout, end: false },
+  { to: '/app/disease', labelKey: 'navShort.disease', Icon: Microscope, end: false },
+  { to: '/app/market', labelKey: 'navShort.market', Icon: TrendingUp, end: false },
+  { to: '/app/logs', labelKey: 'navShort.logs', Icon: ClipboardList, end: false },
+  { to: '/app/assistant', labelKey: 'navShort.assistant', Icon: MessageSquare, end: false },
 ];
 
 export function MobileNav() {

@@ -1325,3 +1325,29 @@ def test_xai_heatmap_camera_capture_and_organic_protocols(
     assert "ಸ್ಯೂಡೋಮೊನಾಸ್" in org_kn_blob
     assert "ಬೇವಿನ ಎಣ್ಣೆ" in org_kn_blob
     assert "100% ಸಾವಯವ" in body_kn["organic_protocol"]["summary_banner"]
+
+
+def test_disease_upload_limit_15mb(client: TestClient) -> None:
+    from app.routers.disease import MAX_LEAF_UPLOAD_BYTES
+
+    assert MAX_LEAF_UPLOAD_BYTES == 15 * 1024 * 1024
+
+    # 5 MB valid PNG (> former 4 MB cap) must now pass size validation cleanly
+    base_png = _make_bengalgram_png("healthy")
+    padded_5mb = base_png + b"\x00" * ((5 * 1024 * 1024) - len(base_png))
+    ok_resp = client.post(
+        "/api/disease/analyze",
+        data={"taluk_id": "gadag", "capture_source": "upload"},
+        files={"file": ("large_leaf_5mb.png", padded_5mb, "image/png")},
+    )
+    assert ok_resp.status_code == 200
+
+    # Above 15 MB must return 413 Payload Too Large mentioning 15 MB
+    oversized = b"\x89PNG\r\n\x1a\n" + b"\x00" * (15 * 1024 * 1024 + 128)
+    too_large_resp = client.post(
+        "/api/disease/analyze",
+        data={"taluk_id": "gadag", "capture_source": "upload"},
+        files={"file": ("oversized_16mb.png", oversized, "image/png")},
+    )
+    assert too_large_resp.status_code == 413
+    assert "15 MB" in too_large_resp.json()["detail"]

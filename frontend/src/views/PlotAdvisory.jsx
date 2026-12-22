@@ -3,8 +3,10 @@ import { ChevronDown, ChevronRight, ClipboardCheck } from 'lucide-react';
 import { generateAdvisory, toggleAdvisoryKvkReview } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { ReadAloudButton } from '../components/voice/ReadAloudButton';
 import { WeatherTelemetryCard } from '../components/WeatherTelemetryCard';
 import { useApp } from '../context/AppContext';
+import { useVoice } from '../context/VoiceContext';
 import { formatCropLabel, formatSoilLabel } from '../i18n/domainLabels';
 import { translateAdvisoryResultToKn } from '../i18n/dynamicTranslate';
 
@@ -79,6 +81,39 @@ export function PlotAdvisory() {
   const [isUpdatingKvk, setIsUpdatingKvk] = useState(false);
 
   const advisoryResult = advisoryByLang[lang] || advisoryByLang.en || null;
+  const { activeSpeakKey, activeStepId } = useVoice();
+
+  const advEn = advisoryByLang.en?.advisory || advisoryResult?.advisory || null;
+  const advKn = advisoryByLang.kn?.advisory || advisoryResult?.advisory || null;
+  const advisoryVoiceSteps = advisoryResult
+    ? [
+        {
+          id: 'step1',
+          textEn: `Step 1, What to do: ${advEn?.what_to_do || ''}`,
+          textKn: `ಹಂತ 1, ಏನು ಮಾಡಬೇಕು: ${advKn?.what_to_do || ''}`,
+        },
+        {
+          id: 'step2',
+          textEn: `Step 2, When to do it: ${advEn?.when_to_do || ''}`,
+          textKn: `ಹಂತ 2, ಯಾವಾಗ ಮಾಡಬೇಕು: ${advKn?.when_to_do || ''}`,
+        },
+        {
+          id: 'step3',
+          textEn: `Step 3, Why it fits your plot: ${advEn?.why_recommended || ''}`,
+          textKn: `ಹಂತ 3, ತಾಕಿಗೆ ಏಕೆ ಸೂಕ್ತ: ${advKn?.why_recommended || ''}`,
+        },
+        {
+          id: 'step4',
+          textEn: `Step 4, Expected benefit: ${advEn?.expected_benefit || ''}`,
+          textKn: `ಹಂತ 4, ನಿರೀಕ್ಷಿತ ಲಾಭ: ${advKn?.expected_benefit || ''}`,
+        },
+        {
+          id: 'step5',
+          textEn: `Step 5, Risk caveats: ${advEn?.risk_caveats || ''}`,
+          textKn: `ಹಂತ 5, ಅಪಾಯ ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳು: ${advKn?.risk_caveats || ''}`,
+        },
+      ]
+    : [];
 
   useEffect(() => {
     let active = true;
@@ -639,16 +674,28 @@ export function PlotAdvisory() {
               {/* 5-Part Explainable Advisory Brief */}
               <section className="section-card" aria-labelledby="advisory-brief-heading">
                 <div className="section-card-header">
-                  <h3 id="advisory-brief-heading" className="section-card-title">
-                    {t('advisory.briefTitle')}
-                  </h3>
-                  <span className="mono-num" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
-                    {advisoryResult.variety} · {advisoryResult.dataset_mode}
-                  </span>
+                  <div>
+                    <h3 id="advisory-brief-heading" className="section-card-title">
+                      {t('advisory.briefTitle')}
+                    </h3>
+                    <span className="mono-num" style={{ fontSize: '12px', color: 'var(--ink-muted)' }}>
+                      {advisoryResult.variety} · {advisoryResult.dataset_mode}
+                    </span>
+                  </div>
+                  <ReadAloudButton
+                    speakKey="plot_advisory_steps"
+                    steps={advisoryVoiceSteps}
+                  />
                 </div>
 
                 <div className="advisory-brief-list">
-                  <div className="advisory-brief-item advisory-brief-item--primary">
+                  <div
+                    className={`advisory-brief-item advisory-brief-item--primary ${
+                      activeSpeakKey === 'plot_advisory_steps' && activeStepId === 'step1'
+                        ? 'is-voice-active'
+                        : ''
+                    }`}
+                  >
                     <div className="advisory-brief-label">
                       <span className="mono-num">01</span> · {t('advisory.whatToDo')}
                     </div>
@@ -656,7 +703,13 @@ export function PlotAdvisory() {
                       {advisoryResult.advisory.what_to_do}
                     </p>
                   </div>
-                  <div className="advisory-brief-item">
+                  <div
+                    className={`advisory-brief-item ${
+                      activeSpeakKey === 'plot_advisory_steps' && activeStepId === 'step2'
+                        ? 'is-voice-active'
+                        : ''
+                    }`}
+                  >
                     <div className="advisory-brief-label">
                       <span className="mono-num">02</span> · {t('advisory.whenToDo')}
                     </div>
@@ -664,7 +717,13 @@ export function PlotAdvisory() {
                       {advisoryResult.advisory.when_to_do}
                     </p>
                   </div>
-                  <div className="advisory-brief-item">
+                  <div
+                    className={`advisory-brief-item ${
+                      activeSpeakKey === 'plot_advisory_steps' && activeStepId === 'step3'
+                        ? 'is-voice-active'
+                        : ''
+                    }`}
+                  >
                     <div className="advisory-brief-label">
                       <span className="mono-num">03</span> · {t('advisory.whyFits')}
                     </div>
@@ -672,7 +731,13 @@ export function PlotAdvisory() {
                       {advisoryResult.advisory.why_recommended}
                     </p>
                   </div>
-                  <div className="advisory-brief-item">
+                  <div
+                    className={`advisory-brief-item ${
+                      activeSpeakKey === 'plot_advisory_steps' && activeStepId === 'step4'
+                        ? 'is-voice-active'
+                        : ''
+                    }`}
+                  >
                     <div className="advisory-brief-label">
                       <span className="mono-num">04</span> · {t('advisory.expectedBenefit')}
                     </div>
@@ -680,7 +745,13 @@ export function PlotAdvisory() {
                       {advisoryResult.advisory.expected_benefit}
                     </p>
                   </div>
-                  <div className="advisory-brief-item">
+                  <div
+                    className={`advisory-brief-item ${
+                      activeSpeakKey === 'plot_advisory_steps' && activeStepId === 'step5'
+                        ? 'is-voice-active'
+                        : ''
+                    }`}
+                  >
                     <div className="advisory-brief-head">
                       <div className="advisory-brief-label">
                         <span className="mono-num">05</span> · {t('advisory.confidenceCaveats')}
