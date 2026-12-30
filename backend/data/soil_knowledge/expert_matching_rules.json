@@ -1,0 +1,93 @@
+{
+  "version": "1.0.0",
+  "last_reviewed": "2026-12-31",
+  "rules": [
+    {
+      "problem_key": "acidic_soil",
+      "specialist_role": "Soil Chemistry Specialist",
+      "reason": "Acidic soil (pH < 5.5) requires laboratory Lime Requirement (LR) testing before prescribing lime."
+    },
+    {
+      "problem_key": "saline_sodic",
+      "specialist_role": "Soil Reclamation Specialist",
+      "reason": "Salinity (EC > 4.0 dS/m) or sodicity (ESP > 15%, SAR >= 13) requires Gypsum Requirement (GR) and drainage planning."
+    },
+    {
+      "problem_key": "low_organic_carbon",
+      "specialist_role": "Soil Scientist or Organic Agriculture Specialist",
+      "reason": "Low organic carbon (< 0.50%) requires site-specific FYM, compost, and residue-retention planning."
+    },
+    {
+      "problem_key": "npk_deficiency",
+      "specialist_role": "Soil Fertility Specialist",
+      "reason": "Primary macronutrient (N, P, K) deficits require soil-test balanced basal fertilizer scheduling."
+    },
+    {
+      "problem_key": "micronutrient_deficiency",
+      "specialist_role": "Plant Nutrition Specialist",
+      "reason": "Calcareous lockup of Zn, Fe, B, Mn, or Cu requires targeted chelated/foliar nutrition."
+    },
+    {
+      "problem_key": "poor_drainage",
+      "specialist_role": "Agricultural Engineer",
+      "reason": "Waterlogging (>24-48h) or poor drainage requires field-level furrow/BBF drainage design."
+    },
+    {
+      "problem_key": "root_disease",
+      "specialist_role": "Plant Pathologist",
+      "reason": "Wilt or root-rot risk in continuous chickpea belts requires Trichoderma and pathogen management."
+    },
+    {
+      "problem_key": "crop_suitability",
+      "specialist_role": "Agronomist",
+      "reason": "Overall Bengal gram variety selection, sowing depth, and crop rotation planning."
+    },
+    {
+      "problem_key": "irrigation_planning",
+      "specialist_role": "Irrigation Specialist",
+      "reason": "Shallow red soils (Masari) or supplemental borewell/drip scheduling at branching and pod-fill."
+    }
+  ],
+  "verified_institutions": [
+    {
+      "id": "kvk_hulkoti",
+      "name": "Krishi Vigyan Kendra (KVK), Hulkoti (Gadag)",
+      "location": "Hulkoti, Gadag Taluk, Karnataka 582205",
+      "specialties": ["Agronomist", "Soil Fertility Specialist", "Plant Nutrition Specialist", "Plant Pathologist", "Soil Scientist or Organic Agriculture Specialist"],
+      "official_portal": "https://gadag.kvk4.in/",
+      "verification_status": "Verified"
+    },
+    {
+      "id": "ars_konnur",
+      "name": "Agricultural Research Station (ARS), Konnur (UAS Dharwad)",
+      "location": "Konnur, Nargund Taluk, Gadag District, Karnataka",
+      "specialties": ["Agronomist", "Soil Reclamation Specialist", "Irrigation Specialist"],
+      "official_portal": "https://uasd.edu/",
+      "verification_status": "Verified"
+    },
+    {
+      "id": "uas_dharwad",
+      "name": "University of Agricultural Sciences (UAS), Dharwad — Soil Science & Agronomy",
+      "location": "Krishinagar, Dharwad, Karnataka 580005",
+      "specialties": ["Soil Chemistry Specialist", "Soil Reclamation Specialist", "Soil Fertility Specialist", "Plant Nutrition Specialist"],
+      "official_portal": "https://uasd.edu/",
+      "verification_status": "Verified"
+    },
+    {
+      "id": "ksda_gadag",
+      "name": "Karnataka Department of Agriculture — District Soil Testing Lab & Raitha Samparka Kendra (RSK)",
+      "location": "Gadag, Rona, Nargund, Shirahatti, Mundaragi, Gajendragad, Lakshmeshwar",
+      "specialties": ["Soil Fertility Specialist", "Agronomist", "Agricultural Engineer"],
+      "official_portal": "https://soilhealth.dac.gov.in/home",
+      "verification_status": "Verified"
+    },
+    {
+      "id": "icar_iipr",
+      "name": "ICAR — Indian Institute of Pulses Research (IIPR) / Regional Station Dharwad",
+      "location": "Dharwad / Kanpur (National Chickpea Reference)",
+      "specialties": ["Agronomist", "Plant Pathologist"],
+      "official_portal": "https://iipr.icar.gov.in/",
+      "verification_status": "Verified"
+    }
+  ]
+}

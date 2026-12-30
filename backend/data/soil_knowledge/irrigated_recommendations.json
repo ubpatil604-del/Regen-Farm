@@ -1,0 +1,50 @@
+{
+  "version": "1.0.0",
+  "last_reviewed": "2026-12-31",
+  "system": "Irrigated Bengal Gram",
+  "agro_climatic_zone": "Karnataka Northern Dry Zone (Zone 3) — Gadag District",
+  "rules": [
+    {
+      "id": "irrigated_npk_gadag",
+      "parameter_name": "Irrigated Basal N:P2O5:K2O Recommendation",
+      "n_kg_ha_min": 25.0,
+      "n_kg_ha_max": 25.0,
+      "p2o5_kg_ha_min": 50.0,
+      "p2o5_kg_ha_max": 50.0,
+      "k2o_kg_ha_min": 25.0,
+      "k2o_kg_ha_max": 25.0,
+      "unit": "kg/ha (N : P2O5 : K2O)",
+      "lab_method": "Soil-test adjusted basal band placement",
+      "crop_applicability": "Irrigated Bengal Gram (protective borewell / drip)",
+      "geographic_applicability": "Gadag District (Zone 3), Karnataka",
+      "irrigation_conditions": "Irrigated (2 protective irrigations at branching & pod filling, or drip)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf (UAS Dharwad Package of Practices)",
+      "source_page": 4,
+      "publication_date": "2026-01-01",
+      "verification_status": "Verified",
+      "version": "1.0.0",
+      "review_date": "2026-12-31",
+      "notes": "Reduce K2O to 0-12.5 kg/ha if soil K is High (>280 kg/ha). Avoid flood irrigation to prevent Fusarium wilt."
+    },
+    {
+      "id": "general_pdf_p3_note",
+      "parameter_name": "General Chickpea Reference (Page 3)",
+      "n_kg_ha_min": 15.0,
+      "n_kg_ha_max": 20.0,
+      "p2o5_kg_ha_min": 40.0,
+      "p2o5_kg_ha_max": 60.0,
+      "s_kg_ha": 20.0,
+      "unit": "kg/ha",
+      "lab_method": "General reference only — do not stack on top of Gadag Zone 3 rates",
+      "crop_applicability": "Bengal Gram (General India)",
+      "geographic_applicability": "General India",
+      "irrigation_conditions": "General",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 3,
+      "publication_date": "2026-01-01",
+      "verification_status": "Reference Only",
+      "version": "1.0.0",
+      "review_date": "2026-12-31"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "version": "1.0.0",
+  "last_reviewed": "2026-12-31",
+  "disclaimer": "Regional soil information — actual field conditions may vary.",
+  "agro_climatic_zone": "Karnataka Northern Dry Zone (Zone 3)",
+  "soil_classes": {
+    "yere_bhumi": {
+      "local_name": "Yere Bhumi",
+      "scientific_name": "Medium-to-Deep Black Cotton Soil (Vertisol)",
+      "characteristics": "High clay content, swells when wet and cracks when dry, high residual Rabi moisture retention, calcareous pockets.",
+      "management_focus": "Surface drainage furrows against late Oct rains, compartmental bunding (chaukattu), and Zn/Fe/P availability management."
+    },
+    "masari": {
+      "local_name": "Masari",
+      "scientific_name": "Red Upland Soil (Alfisol / Red Sandy Loam)",
+      "characteristics": "Lighter texture, lower water-holding capacity, faster drainage, lower natural K and OC.",
+      "management_focus": "Protective irrigation at branching (30-35 DAS) and pod-filling (60-65 DAS), plus FYM/mulch for moisture retention."
+    }
+  },
+  "regional_observations": {
+    "typical_ph_range": [7.5, 8.5],
+    "sodic_pockets_up_to_ph": 9.0,
+    "ec_typical_rainfed": "< 1.0 dS/m",
+    "ec_malaprabha_command_note": "Elevated salts in low-lying Malaprabha command pockets",
+    "oc_status": "Low to medium (< 0.50%)",
+    "npk_status": "Low N, Low-to-Medium P, Medium-to-High K",
+    "micronutrient_status": "Widespread Zn and Fe deficiency (~45-50% of soils), plus B and S deficits"
+  },
+  "taluks": [
+    {
+      "id": "gadag",
+      "name_en": "Gadag",
+      "name_kn": "ಗದಗ",
+      "dominant_local_soil": "Yere Bhumi",
+      "typical_ph_note": "7.5-8.2 (watershed avg ~7.8)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    },
+    {
+      "id": "rona",
+      "name_en": "Rona",
+      "name_kn": "ರೋಣ",
+      "dominant_local_soil": "Yere Bhumi",
+      "typical_ph_note": "7.8-8.5 (deep black cotton plains, calcareous pockets)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    },
+    {
+      "id": "nargund",
+      "name_en": "Nargund",
+      "name_kn": "ನರಗುಂದ",
+      "dominant_local_soil": "Yere Bhumi",
+      "typical_ph_note": "7.8-8.5+ (Malaprabha command low-lying salt/sodic pockets)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    },
+    {
+      "id": "shirahatti",
+      "name_en": "Shirahatti",
+      "name_kn": "ಶಿರಹಟ್ಟಿ",
+      "dominant_local_soil": "Yere Bhumi & Masari mix",
+      "typical_ph_note": "7.2-7.9 (transitional black & red loam)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    },
+    {
+      "id": "mundaragi",
+      "name_en": "Mundaragi",
+      "name_kn": "ಮುಂಡರಗಿ",
+      "dominant_local_soil": "Masari & shallow Yere Bhumi",
+      "typical_ph_note": "7.3-8.0 (upland red loam moisture-sensitive)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    },
+    {
+      "id": "gajendragad",
+      "name_en": "Gajendragad",
+      "name_kn": "ಗಜೇಂದ್ರಗಡ",
+      "dominant_local_soil": "Masari",
+      "typical_ph_note": "7.2-7.8 (red sandy loam uplands; protective irrigation helpful)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    },
+    {
+      "id": "lakshmeshwar",
+      "name_en": "Lakshmeshwar",
+      "name_kn": "ಲಕ್ಷ್ಮೇಶ್ವರ",
+      "dominant_local_soil": "Yere Bhumi & Masari mix",
+      "typical_ph_note": "7.4-8.0 (medium black & red loam)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    }
+  ]
+}

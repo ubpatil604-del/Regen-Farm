@@ -18,8 +18,10 @@ from app.routers import (
     disease,
     field_logs,
     health,
+    helpdesk,
     market,
     overview,
+    soil,
     translate,
     voice,
     weather,
@@ -83,6 +85,8 @@ def create_app() -> FastAPI:
     application.include_router(advisory.router)
     application.include_router(disease.router)
     application.include_router(market.router)
+    application.include_router(soil.router)
+    application.include_router(helpdesk.router)
     application.include_router(field_logs.router)
     application.include_router(voice.router)
     application.include_router(chat.router)

@@ -1,0 +1,94 @@
+{
+  "version": "1.0.0",
+  "last_reviewed": "2026-12-31",
+  "practices": [
+    {
+      "id": "fym_compost",
+      "name": "Farmyard Manure (FYM) / Compost",
+      "rate_min": 5.0,
+      "rate_max": 7.5,
+      "unit": "tonnes/ha",
+      "timing": "2-3 weeks before sowing",
+      "note": "Do not convert cartloads to tonnes unless actual cart capacity (kg) is measured.",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Verified"
+    },
+    {
+      "id": "vermicompost",
+      "name": "Vermicompost",
+      "rate_min": 1.5,
+      "rate_max": 2.5,
+      "unit": "tonnes/ha",
+      "timing": "Basal incorporation before sowing",
+      "note": "Improves microbial activity and micronutrient chelation in calcareous black soils.",
+      "source_document": "UAS Dharwad Organic Farming Package",
+      "source_page": 1,
+      "verification_status": "Reference Only"
+    },
+    {
+      "id": "biofertilizer_seed",
+      "name": "Rhizobium + PSB + Trichoderma Seed Biopriming",
+      "details": "Trichoderma viride (4-10 g/kg seed) + Rhizobium & Phosphate Solubilizing Bacteria (25 g/kg seed)",
+      "timing": "Immediately before sowing (shade dry 20 mins)",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Verified"
+    },
+    {
+      "id": "chaukattu_bunding",
+      "name": "Kharif Compartmental Bunding (Chaukattu) & Deep Sowing",
+      "details": "Kharif compartmental bunding + deep Rabi sowing (8-10 cm) in October to tap receding soil moisture.",
+      "timing": "Pre-monsoon / Kharif & October Rabi sowing",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "verification_status": "Verified"
+    },
+    {
+      "id": "crop_residue_rotation",
+      "name": "Crop Residue Mulching & Cereal-Pulse Rotation",
+      "details": "Retain Kharif sorghum/pearl millet residue as surface mulch; avoid continuous chickpea-after-chickpea to break Fusarium wilt cycle.",
+      "timing": "Post-harvest & Rabi inter-row",
+      "source_document": "UAS Dharwad / KVK Hulkoti",
+      "source_page": 4,
+      "verification_status": "Verified"
+    }
+  ],
+  "varieties": [
+    {
+      "name": "JG-11",
+      "duration_days": "95-100",
+      "traits": "Wilt-resistant, bold seed, well-suited to rainfed Gadag Vertisols (Yere Bhumi).",
+      "source_page": 4,
+      "verification_status": "Verified"
+    },
+    {
+      "name": "JAKI-9218",
+      "duration_days": "100-105",
+      "traits": "Wilt-resistant, high biomass, suited to both rainfed and protective irrigation.",
+      "source_page": 4,
+      "verification_status": "Verified"
+    },
+    {
+      "name": "Super Annigeri-1",
+      "duration_days": "98-102",
+      "traits": "Improved wilt-resistant selection preferred over local Annigeri-1 in continuous chickpea belts.",
+      "source_page": 4,
+      "verification_status": "Verified"
+    },
+    {
+      "name": "JG-14",
+      "duration_days": "92-96",
+      "traits": "Early maturing, heat-tolerant under late-sown or shallow red upland (Masari) conditions.",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    },
+    {
+      "name": "Kabuli Kripa",
+      "duration_days": "108-112",
+      "traits": "Extra-bold Kabuli cultivar; requires assured protective irrigation and well-drained fertile soil.",
+      "source_page": 4,
+      "verification_status": "Reference Only"
+    }
+  ]
+}

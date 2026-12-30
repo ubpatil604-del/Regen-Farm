@@ -343,13 +343,36 @@ function buildChickpeaCompoundLeaf(leafletGeom, stemMat, leafletMat) {
   return leafGroup;
 }
 
-export function ScrollCropBackground({ scrollProgressRef, paused = false, onWebGLUnavailable }) {
+export function ScrollCropBackground({
+  scrollProgressRef,
+  paused = false,
+  inline = false,
+  showRoots = true,
+  zoomScale = 1,
+  orbitYaw = 0,
+  onWebGLUnavailable,
+}) {
   const mountRef = useRef(null);
   const pausedRef = useRef(paused);
+  const showRootsRef = useRef(showRoots);
+  const zoomScaleRef = useRef(zoomScale);
+  const orbitYawRef = useRef(orbitYaw);
 
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+
+  useEffect(() => {
+    showRootsRef.current = showRoots;
+  }, [showRoots]);
+
+  useEffect(() => {
+    zoomScaleRef.current = zoomScale;
+  }, [zoomScale]);
+
+  useEffect(() => {
+    orbitYawRef.current = orbitYaw;
+  }, [orbitYaw]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -375,8 +398,14 @@ export function ScrollCropBackground({ scrollProgressRef, paused = false, onWebG
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+    const getViewSize = () => ({
+      w: inline ? Math.max(container.clientWidth || 320, 260) : window.innerWidth,
+      h: inline ? Math.max(container.clientHeight || 320, 240) : window.innerHeight,
+    });
+    const initSize = getViewSize();
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(initSize.w, initSize.h);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -402,10 +431,13 @@ export function ScrollCropBackground({ scrollProgressRef, paused = false, onWebG
     const fog = new THREE.FogExp2(fogColorMorning.getHex(), 0.068);
     scene.fog = fog;
 
-    const isPortrait = () => window.innerWidth < window.innerHeight || window.innerWidth < 768;
+    const isPortrait = () => {
+      const sz = getViewSize();
+      return sz.w < sz.h || sz.w < 768;
+    };
     const camera = new THREE.PerspectiveCamera(
       isPortrait() ? 43 : 34,
-      window.innerWidth / window.innerHeight,
+      initSize.w / initSize.h,
       0.08,
       120
     );
@@ -942,11 +974,12 @@ export function ScrollCropBackground({ scrollProgressRef, paused = false, onWebG
     };
 
     const handleResize = () => {
+      const sz = getViewSize();
       camera.fov = isPortrait() ? 43 : 34;
-      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = sz.w / sz.h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setSize(sz.w, sz.h);
     };
 
     const handleContextLost = (e) => {
@@ -1089,6 +1122,17 @@ export function ScrollCropBackground({ scrollProgressRef, paused = false, onWebG
         camPosVec.y -= dampedPtrY * 0.045;
       }
 
+      if (inline) {
+        rootGroup.visible = showRootsRef.current && p > 0.08;
+        const rel = camPosVec.clone().sub(camLookVec);
+        const yaw = orbitYawRef.current;
+        if (yaw !== 0) {
+          rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        }
+        rel.multiplyScalar(1 / Math.max(0.5, Math.min(1.8, zoomScaleRef.current)));
+        camPosVec.copy(camLookVec).add(rel);
+      }
+
       camera.position.copy(camPosVec);
       camera.lookAt(camLookVec);
 
@@ -1131,7 +1175,17 @@ export function ScrollCropBackground({ scrollProgressRef, paused = false, onWebG
         }
       }
     };
-  }, [scrollProgressRef, onWebGLUnavailable]);
+  }, [scrollProgressRef, onWebGLUnavailable, inline]);
+
+  if (inline) {
+    return (
+      <div
+        ref={mountRef}
+        style={{ width: '100%', height: '100%', position: 'relative' }}
+        aria-hidden="true"
+      />
+    );
+  }
 
   return <div ref={mountRef} className="pub-webgl-stage" aria-hidden="true" />;
 }

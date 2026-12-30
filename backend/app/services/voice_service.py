@@ -6,6 +6,7 @@ import base64
 import logging
 import re
 from typing import Any, Callable, Optional
+from urllib.parse import quote_plus
 
 import httpx
 
@@ -347,10 +348,18 @@ _CAMERA_KEYWORDS = (
     "ರೋಗ ಪರೀಕ್ಷೆ",
     "ರೋಗ ನೋಡಿ",
     "ಕಡಲೆ ರೋಗ",
+    "ಬಾಡು",
+    "ಹಳದಿ",
+    "ಚುಕ್ಕೆ",
     "camera",
     "open leaf",
     "scan leaf",
-    "disease check",
+    "disease",
+    "wilt",
+    "blight",
+    "rust",
+    "pod borer",
+    "chlorosis",
     "screen leaf",
     "roga",
     "photo",
@@ -398,6 +407,8 @@ _ADVISORY_KEYWORDS = (
     "ತೇವಾಂಶ",
     "ಬಿತ್ತನೆ",
     "ಜೋಳ",
+    "ಜಿಪ್ಸಮ್",
+    "ಗೊಬ್ಬರ",
     "salaha",
     "salahe",
     "advisory",
@@ -408,7 +419,80 @@ _ADVISORY_KEYWORDS = (
     "alkaline",
     "moisture",
     "irrigation",
+    "sowing",
+    "gypsum",
+    "zinc",
+    "fertilizer",
+    "variety",
+    "cultivar",
     "crop plan",
+)
+
+_WEATHER_KEYWORDS = (
+    "ಹವಾಮಾನ",
+    "ಮಳೆ",
+    "ಬಿಸಿಲು",
+    "ತಾಪಮಾನ",
+    "ಗಾಳಿ",
+    "ತೇವ",
+    "havamaana",
+    "male",
+    "weather",
+    "rain",
+    "rainfall",
+    "temperature",
+    "temp",
+    "forecast",
+    "climate",
+    "humidity",
+    "wind",
+    "heat",
+    "monsoon",
+)
+
+_OVERVIEW_KEYWORDS = (
+    "ಮುಖಪುಟ",
+    "ಜಿಲ್ಲೆ",
+    "ತಾಲೂಕು",
+    "ಅವಲೋಕನ",
+    "overview",
+    "dashboard",
+    "home",
+    "summary",
+    "district",
+    "switch to",
+    "open gadag",
+    "taluk",
+)
+
+_LOGS_VIEW_KEYWORDS = (
+    "field log",
+    "field logs",
+    "my logs",
+    "open logs",
+    "view logs",
+    "history",
+    "feedback log",
+    "ದಾಖಲೆಗಳು",
+    "ಹಿಂದಿನ ದಾಖಲೆ",
+)
+
+_ASSISTANT_KEYWORDS = (
+    "ಸಹಾಯ",
+    "ಸಂದೇಹ",
+    "ಕೇಳು",
+    "ಚಾಟ್",
+    "assistant",
+    "chatbot",
+    "chat",
+    "doubt",
+    "question",
+    "ask",
+    "help",
+    "explain",
+    "why",
+    "how",
+    "what",
 )
 
 
@@ -546,7 +630,43 @@ def parse_farmer_intent(
             "spoken_reply_en": f"{apmc_name} APMC Bengal gram price and MSP comparison is ready.",
         }
 
-    if any(kw in norm for kw in _ADVISORY_KEYWORDS):
+    if any(kw in norm for kw in _WEATHER_KEYWORDS):
+        return {
+            "intent": "check_weather",
+            "confidence": 0.91,
+            "entities": {
+                "taluk": taluk,
+                "apmc_name": apmc_name,
+                "field_note": None,
+                "variety": variety,
+                "target_route": "/app/overview",
+            },
+            "needs_confirmation": False,
+            "target_route": "/app/overview",
+            "open_camera": False,
+            "spoken_reply_kn": f"{taluk} ತಾಲೂಕಿನ ಹವಾಮಾನ ಮತ್ತು ತೇವಾಂಶ ಅವಲೋಕನ ಪುಟ ಸಿದ್ಧವಾಗಿದೆ.",
+            "spoken_reply_en": f"Live weather and moisture overview for {taluk.title()} taluk is ready.",
+        }
+
+    if any(kw in norm for kw in _LOGS_VIEW_KEYWORDS):
+        return {
+            "intent": "log_field_note",
+            "confidence": 0.87,
+            "entities": {
+                "taluk": taluk,
+                "apmc_name": apmc_name,
+                "field_note": None,
+                "variety": variety or "JG-11",
+                "target_route": "/app/logs",
+            },
+            "needs_confirmation": False,
+            "target_route": "/app/logs",
+            "open_camera": False,
+            "spoken_reply_kn": f"{taluk} ತಾಲೂಕಿನ ಕ್ಷೇತ್ರ ದಾಖಲೆಗಳ ಪುಟ ತೆರೆಯಲು ಸಿದ್ಧವಾಗಿದೆ.",
+            "spoken_reply_en": f"Ready to open Field Feedback Logs for {taluk.title()} taluk.",
+        }
+
+    if any(kw in norm for kw in _ADVISORY_KEYWORDS) or variety is not None:
         return {
             "intent": "read_advisory",
             "confidence": 0.88,
@@ -564,22 +684,44 @@ def parse_farmer_intent(
             "spoken_reply_en": f"Plot soil advisory for {taluk.title()} taluk is ready to inspect.",
         }
 
-    # Unrecognized / noisy transcript fallback (always confirms)
+    if any(kw in norm for kw in _OVERVIEW_KEYWORDS) or any(
+        tok in norm for _, tokens in _TALUK_PATTERNS for tok in tokens
+    ):
+        return {
+            "intent": "open_overview",
+            "confidence": 0.88,
+            "entities": {
+                "taluk": taluk,
+                "apmc_name": apmc_name,
+                "field_note": None,
+                "variety": variety,
+                "target_route": "/app/overview",
+            },
+            "needs_confirmation": False,
+            "target_route": "/app/overview",
+            "open_camera": False,
+            "spoken_reply_kn": f"{taluk} ತಾಲೂಕಿನ ಜಿಲ್ಲಾ ಅವಲೋಕನ ಪುಟ ಸಿದ್ಧವಾಗಿದೆ.",
+            "spoken_reply_en": f"District overview for {taluk.title()} taluk is ready.",
+        }
+
+    # Route general questions, doubts, or any natural phrase to Farmer Assistant
+    encoded_q = quote_plus(raw)
+    assistant_route = f"/app/assistant?q={encoded_q}"
     return {
-        "intent": "unknown",
-        "confidence": 0.42,
+        "intent": "ask_assistant",
+        "confidence": 0.78 if any(kw in norm for kw in _ASSISTANT_KEYWORDS) else 0.72,
         "entities": {
             "taluk": taluk,
             "apmc_name": apmc_name,
             "field_note": None,
             "variety": variety,
-            "target_route": None,
+            "target_route": assistant_route,
         },
-        "needs_confirmation": True,
-        "target_route": None,
+        "needs_confirmation": False,
+        "target_route": assistant_route,
         "open_camera": False,
-        "spoken_reply_kn": "ಕ್ಷಮಿಸಿ, ನಿಮ್ಮ ಮಾತು ಸ್ಪಷ್ಟವಾಗಿ ಅರ್ಥವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಗದಗ ಎಪಿಎಂಸಿ ದರ, ಇಂದಿನ ಸಲಹೆ, ಅಥವಾ ಎಲೆ ಕ್ಯಾಮೆರಾ ಎಂದು ಹೇಳಿ.",
-        "spoken_reply_en": "Sorry, I did not catch that clearly. Try saying Gadag APMC rate, read today's advisory, or open leaf camera.",
+        "spoken_reply_kn": f"ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಕಡಲೆ ಕೇಂದ್ರ ಸಹಾಯಕವನ್ನು ತೆರೆಯಲು ಸಿದ್ಧವಾಗಿದೆ: {raw}",
+        "spoken_reply_en": f"Ready to ask KadaleKendra Assistant: {raw}",
     }
 
 

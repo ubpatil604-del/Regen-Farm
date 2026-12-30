@@ -354,7 +354,7 @@ export function PlotAdvisory() {
               </select>
             </div>
 
-            <div className="form-field">
+            <div id="soil" className="form-field">
               <label htmlFor="plot-soil-type" className="form-label">
                 <span>{t('advisory.soilType')}</span>
               </label>

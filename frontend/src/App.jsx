@@ -11,12 +11,17 @@ import { VoiceProvider } from './context/VoiceContext';
 import { AuthCallback } from './views/Auth/AuthCallback';
 import { SignIn } from './views/Auth/SignIn';
 import { SignUp } from './views/Auth/SignUp';
+import { CropLifecycleView } from './views/CropLifecycleView';
 import { DiseaseScreening } from './views/DiseaseScreening';
 import { DistrictOverview } from './views/DistrictOverview';
 import { FarmerAssistant } from './views/FarmerAssistant';
 import { FieldLog } from './views/FieldLog';
+import { HelpDesk } from './views/HelpDesk';
 import { MarketLedger } from './views/MarketLedger';
 import { PlotAdvisory } from './views/PlotAdvisory';
+import { ProfileView } from './views/ProfileView';
+import { SoilTest } from './views/SoilTest';
+import { WeatherView } from './views/WeatherView';
 
 // Code-split public dashboard + Three.js engine so WebGL loads ONLY on "/"
 const PublicDashboard = lazy(() => import('./views/PublicDashboard'));
@@ -186,6 +191,16 @@ function WorkbenchShell() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (!location.hash) return;
+    const id = location.hash.slice(1);
+    const timer = setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [location.pathname, location.hash]);
+
+  useEffect(() => {
     if (apiError) {
       setApiAlertDismissed(false);
     }
@@ -244,6 +259,11 @@ function WorkbenchShell() {
             <Route path="/app/market" element={<MarketLedger />} />
             <Route path="/app/logs" element={<FieldLog />} />
             <Route path="/app/assistant" element={<FarmerAssistant />} />
+            <Route path="/app/weather" element={<WeatherView />} />
+            <Route path="/app/soil-test" element={<SoilTest />} />
+            <Route path="/app/help-desk" element={<HelpDesk />} />
+            <Route path="/app/lifecycle" element={<CropLifecycleView />} />
+            <Route path="/app/profile" element={<ProfileView />} />
             <Route path="/assistant" element={<Navigate to="/app/assistant" replace />} />
             <Route path="/advisory" element={<Navigate to="/app/advisory" replace />} />
             <Route path="/disease" element={<Navigate to="/app/disease" replace />} />

@@ -1514,16 +1514,16 @@ def generate_chat_turn(
     elif topic == "site_overview":
         result = ChatTurnResult(
             reply_en=(
-                "KadaleKendra has 6 simple tools for Gadag Bengal gram: District Overview, Plot & Advisory, Disease Screening, APMC Mandi & MSP, Field Log, and Ask Kadale Sathi. "
-                "Pick your taluk at the top and every chart, weather tip, and price updates automatically."
+                "KadaleKendra is your complete Bengal gram farming companion for Gadag: Home Dashboard, My Farm Advisory, My Crop Journey (9 growth stages), "
+                "SoilTest & Nutrition (17-parameter Soil Health Card analyzer), Crop Disease Scan, Weather Forecast, Mandi & Profit, Field Records, and Farmer Help Desk (KVK Hulkoti)."
             ),
             reply_kn=(
-                "ಕಡಲೆ ಕೇಂದ್ರದಲ್ಲಿ 6 ಸರಳ ವಿಭಾಗಗಳಿವೆ: ಜಿಲ್ಲಾ ಅವಲೋಕನ, ತಾಕು ಮತ್ತು ಸಲಹೆ, ರೋಗ ತಪಾಸಣೆ, ಎಪಿಎಂಸಿ ಮಂಡಿ ಮತ್ತು ಎಂಎಸ್‌ಪಿ, ಕ್ಷೇತ್ರ ದಾಖಲೆ ಮತ್ತು ಕಡಲೆ ಸಾಥಿ ಸಹಾಯ. "
-                "ಮೇಲ್ಭಾಗದಲ್ಲಿ ತಾಲೂಕು ಆರಿಸಿದರೆ ಎಲ್ಲಾ ಮಾಹಿತಿ ತಕ್ಷಣ ಬದಲಾಗುತ್ತದೆ."
+                "ಕಡಲೆ ಕೇಂದ್ರವು ಗದಗ ಕಡಲೆ ರೈತರಿಗಾಗಿ ಸಂಪೂರ್ಣ ವೇದಿಕೆಯಾಗಿದೆ: ಮುಖಪುಟ, ನನ್ನ ಹೊಲ ಸಲಹೆ, ನನ್ನ ಬೆಳೆ ಬೆಳವಣಿಗೆ (9 ಹಂತಗಳು), "
+                "ಮಣ್ಣು ಪರೀಕ್ಷೆ ಮತ್ತು ಪೋಷಣೆ (17 ಪ್ಯಾರಾಮೀಟರ್), ಬೆಳೆ ರೋಗ ಸ್ಕ್ಯಾನ್, ಹವಾಮಾನ, ಮಂಡಿ ಮತ್ತು ಲಾಭ, ಹೊಲದ ದಾಖಲೆಗಳು ಮತ್ತು ರೈತ ಸಹಾಯ ಕೇಂದ್ರ (KVK ಹುಲಕೋಟಿ)."
             ),
             topic="site_overview",
             evidence_type="verified_guide",
-            source_ref="KadaleKendra website guide",
+            source_ref="KadaleKendra platform guide",
             quick_replies=[
                 _qr("photo", "Leaf photo help", "ಎಲೆ ಫೋಟೋ ಸಹಾಯ", "How do I upload a leaf photo?", "ಎಲೆ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಹೇಗೆ?"),
                 _qr("adv", "Plot & Advisory", "ತಾಕು ಮತ್ತು ಸಲಹೆ", "How does Plot & Advisory work?", "ತಾಕು ಮತ್ತು ಸಲಹೆ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?"),

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LifecycleStageIllustration } from '../components/illustrations/AgriIllustrations';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import '../styles/public.css';
@@ -227,7 +228,7 @@ export function PublicDashboard() {
   return (
     <div className="pub-dashboard" data-lang={lang}>
       {/* Fixed 3D WebGL Background Stage (Strictly mounted only on /) */}
-      {webglOk && (
+      {webglOk ? (
         <Suspense fallback={null}>
           <ScrollCropBackground
             scrollProgressRef={scrollProgressRef}
@@ -235,6 +236,20 @@ export function PublicDashboard() {
             onWebGLUnavailable={handleWebGLUnavailable}
           />
         </Suspense>
+      ) : (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            right: '4vw',
+            bottom: '10vh',
+            zIndex: 1,
+            opacity: 0.25,
+            pointerEvents: 'none',
+          }}
+        >
+          <LifecycleStageIllustration stageIndex={activeStageIdx} size={200} />
+        </div>
       )}
 
       {/* Atmospheric Edge Readability Veil */}

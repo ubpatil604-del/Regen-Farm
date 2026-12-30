@@ -27,6 +27,8 @@ LEAF_CLASSES: tuple[LeafClass, ...] = (
     "Fusarium Wilt",
     "Ascochyta Blight",
     "Dry Root Rot",
+    "Gram Pod Borer",
+    "Phosphorus Deficiency",
 )
 
 GEMINI_API_URL_TEMPLATE = (
@@ -62,6 +64,18 @@ _KVK_ACTION_CHECKLISTS: dict[LeafDiagnosisLabel, list[str]] = {
         "If borewell or farm-pond water is available, deliver one light protective irrigation pulse immediately to cool soil temperature and halt terminal drought.",
         "Spread sorghum/kharif straw mulch in inter-rows to lower black-soil surface cracking and moisture evaporation.",
         "Send collar/root specimen to KVK Hulkoti (Gadag) and plan 2 tonnes/acre enriched compost + cereal rotation before next Rabi.",
+    ],
+    "Gram Pod Borer": [
+        "Install 4 Helicoverpa pheromone traps/acre and 10 T-shaped bird perches/acre immediately across the Bengal gram stand.",
+        "Inspect flower buds and young green pods for circular entry holes and green/brown striped caterpillars.",
+        "Spray Neem (NSKE 5% or Azadirachtin 1500 ppm @ 3 ml/L) or HaNPV (250 LE/acre) / Bt (1 g/L) during cool evening hours.",
+        "Avoid synthetic pyrethroids; retain border marigold/coriander strips to protect natural parasitic wasps.",
+    ],
+    "Phosphorus Deficiency": [
+        "Inspect older lower leaflets for purplish-reddish margin discoloration while stems remain firm (rules out Dry Root Rot).",
+        "Apply Phosphate Solubilizing Bacteria (PSB @ 10 ml/L root drench or 2 kg/acre in 100 kg moist FYM) along moist rows.",
+        "Deliver one light irrigation pulse if topsoil is dry at 30-45 DAS so roots can absorb diffused phosphorus.",
+        "Pre-enrich next Rabi basal FYM with rock phosphate + PSB and bioprime seeds with Rhizobium + PSB (10 g/kg).",
     ],
     "Not Bengal Gram": [
         "Capture a close-up image of an intact Bengal gram (Cicer arietinum) pinnate compound leaf (small oval serrated leaflets on a central stem) in diffused daylight.",
@@ -192,6 +206,60 @@ _DISEASE_KNOWLEDGE_BASE: dict[LeafDiagnosisLabel, DiseaseClinicalInfo] = {
             "Severe terminal drought senescence during premature dry easterly winds.",
         ],
         recovery_outlook="Totally dried plants will not revive, but immediate straw mulching + protective moisture pulse halts spread across remaining green pods.",
+    ),
+    "Gram Pod Borer": DiseaseClinicalInfo(
+        overview=(
+            "Major pod-damaging lepidopteran pest (Helicoverpa armigera) in Gadag Bengal gram that skeletonizes young leaflets "
+            "early and bores circular holes into developing pods, consuming seeds from outside while keeping half its body exposed."
+        ),
+        causal_agent="Helicoverpa armigera (Gram Pod Borer / ಕಡಲೆ ಕಾಯಿ ಕೊರಕ ಹುಳು).",
+        symptoms=[
+            "Circular neat holes bored into green Bengal gram pods with frass pellets nearby.",
+            "Green, yellowish, or brownish caterpillars with pale lateral stripes feeding with head inside the pod.",
+            "Scraped/skeletonized tender leaflets and chewed flower buds during vegetative-to-flowering transition.",
+        ],
+        favorable_conditions=(
+            "Warm dry spells (25-32°C) during bud initiation and pod formation (45-80 DAS), especially with staggered sowing across neighboring plots."
+        ),
+        precautions=[
+            "Do NOT spray broad-spectrum synthetic pyrethroids — they kill beneficial Ichneumonid wasps and trigger pest resurgence.",
+            "Target larvae at 1st–2nd instar stage before they bore deep inside pods.",
+        ],
+        preventive_measures=[
+            "Install 4 pheromone traps/acre and 10 bird perches/acre from 35 DAS onward.",
+            "Sow marigold or coriander border trap strips and execute deep summer ploughing after harvest to destroy resting pupae.",
+        ],
+        related_risks=[
+            "Ascochyta Blight pod blotches (sunken dark fungal spots without circular larval bore holes).",
+        ],
+        recovery_outlook="Prompt NSKE 5% + HaNPV/Bt bio-spray at early larval stages protects 80-90% of remaining developing pods.",
+    ),
+    "Phosphorus Deficiency": DiseaseClinicalInfo(
+        overview=(
+            "Macronutrient deficiency (Phosphorus) common in Gadag's high-pH calcareous black soils (pH > 7.8) and dryland plots, "
+            "causing stunted root/nodule growth and purplish-reddish tinting on older lower Bengal gram leaflets."
+        ),
+        causal_agent="Abiotic Phosphorus (P) lockup / low soil available P2O5 (< 11 kg/ha) or dry topsoil limiting diffusion.",
+        symptoms=[
+            "Purplish, reddish-bronze, or dark dull-green tinting starting along margins of older lower leaves.",
+            "Stunted shoot branching, delayed flowering, and sparse Rhizobium root nodules.",
+            "Firm, intact taproot bark (unlike Dry Root Rot or Fusarium Wilt).",
+        ],
+        favorable_conditions=(
+            "Calcareous Vertisols (pH > 7.8) binding P as calcium phosphate, cool early Rabi mornings, or moisture-stressed topsoil."
+        ),
+        precautions=[
+            "Do NOT confuse purplish phosphorus-deficient lower leaves with fungal Dry Root Rot — check taproot firmness first.",
+            "Avoid broadcasting raw phosphorus on dry soil surface without moisture or organic matter.",
+        ],
+        preventive_measures=[
+            "Co-compost FYM with rock phosphate and PSB for 21 days prior to sowing.",
+            "Bioprime Bengal gram seeds with Rhizobium + PSB (10 g/kg) and maintain dust mulch.",
+        ],
+        related_risks=[
+            "Calcareous Iron Chlorosis (causes pale yellow young top leaves, whereas P deficiency shows purple older bottom leaves).",
+        ],
+        recovery_outlook="PSB + moist FYM drench paired with light protective moisture restores active branching and pod set within 10-14 days.",
     ),
     "Not Bengal Gram": DiseaseClinicalInfo(
         overview=(
@@ -798,8 +866,10 @@ from PIL import Image as _PilImage, ImageOps as _PilImageOps
 _ONNX_BACKBONE_LABEL = "MobileNetV2 (ONNX)"
 _STAGE1_MODEL_FILENAME = "stage1_bengalgram_classifier.onnx"
 _STAGE2_MODEL_FILENAME = "stage2_bengalgram_subclass_classifier.onnx"
+_STAGE3_MODEL_FILENAME = "stage3_disease_classifier.onnx"
 _STAGE1_META_FILENAME = "stage1_metadata.json"
 _STAGE2_META_FILENAME = "stage2_metadata.json"
+_STAGE3_META_FILENAME = "stage3_metadata.json"
 
 _STAGE2_PART_LABELS: dict[str, str] = {
     "emergence": "Seedling Emergence",
@@ -823,6 +893,8 @@ def _load_onnx_bundle(model_path_str: str, _mtime_ns: int) -> tuple[Any, dict[st
         if model_file.name == _STAGE1_MODEL_FILENAME
         else _STAGE2_META_FILENAME
         if model_file.name == _STAGE2_MODEL_FILENAME
+        else _STAGE3_META_FILENAME
+        if model_file.name == _STAGE3_MODEL_FILENAME
         else f"{model_file.stem}_metadata.json"
     )
     meta_path = model_file.parent / meta_name
@@ -952,6 +1024,44 @@ def _run_two_stage_onnx(
         return None
 
 
+def _try_stage3_disease_onnx(
+    image_bytes: bytes,
+    bgr: np.ndarray,
+    models_dir: Path,
+) -> Optional[tuple[LeafClass, float, str]]:
+    """Run optional Stage-3 Bengal gram disease/pest ONNX classifier if trained and present."""
+    s3_path = models_dir / _STAGE3_MODEL_FILENAME
+    if not s3_path.is_file():
+        return None
+    try:
+        s3_sess, s3_meta = _get_cached_onnx_bundle(s3_path)
+        classes = s3_meta.get("classes") or []
+        if not classes:
+            return None
+        size_hw = tuple(s3_meta.get("preprocessing", {}).get("image_size") or [224, 224])
+        tensor = _preprocess_onnx_tensor(image_bytes, bgr, (int(size_hw[0]), int(size_hw[1])))
+        logits = np.asarray(s3_sess.run(["logits"], {"input": tensor})[0]).reshape(-1)
+        probs = _softmax(logits)
+        idx = int(np.argmax(probs))
+        if idx >= len(classes):
+            return None
+        label = str(classes[idx])
+        if label not in LEAF_CLASSES:
+            return None
+        conf = round(float(probs[idx]), 4)
+        threshold = float(s3_meta.get("decision_threshold", 0.55))
+        if conf < threshold:
+            return None
+        summary = ", ".join(
+            f"{classes[i]}={round(float(probs[i]) * 100, 1)}%"
+            for i in range(min(len(classes), len(probs)))
+        )
+        return label, conf, f"MobileNetV2 Stage 3 disease ONNX ({summary})"  # type: ignore[return-value]
+    except Exception as exc:
+        logger.warning("Stage 3 disease ONNX inference failed: %s", exc)
+        return None
+
+
 def _try_trained_model_inference(
     bgr: np.ndarray,
     model_path: Path,
@@ -1047,6 +1157,11 @@ def _classify_leaf_core(
 ) -> LeafAnalysisResult:
     """Internal Bengal Gram crop gate, Stage 2 plant-part routing, and disease classification."""
     metrics = _segment_leaf_hsv(bgr)
+    models_dir = (
+        model_path.parent
+        if model_path is not None
+        else Path(__file__).resolve().parent.parent.parent / "models"
+    )
 
     # 0. Two-Stage MobileNetV2 ONNX Pipeline (Stage 1 crop gate -> Stage 2 subclass -> foliar screening)
     if (
@@ -1075,6 +1190,35 @@ def _classify_leaf_core(
                     reason_str += (
                         f"; Stage 2 classified plant part as {part_label} "
                         f"({round(part_conf * 100, 1)}%)."
+                    )
+
+                s3_result = _try_stage3_disease_onnx(image_bytes, bgr, models_dir)
+                if s3_result is not None:
+                    s3_cls, s3_conf, s3_bounds = s3_result
+                    return LeafAnalysisResult(
+                        is_bengal_gram=True,
+                        bengal_gram_confidence=p_bg,
+                        detected_subject=subject_str,
+                        verification_reason=reason_str,
+                        stage1_model=_ONNX_BACKBONE_LABEL,
+                        stage2_model=stage2_name,
+                        plant_part=part,
+                        plant_part_confidence=part_conf,
+                        plant_part_probabilities=part_probs,
+                        predicted_class=s3_cls,
+                        confidence=s3_conf,
+                        confidence_bounds=s3_bounds,
+                        green_pct=metrics.green_pct,
+                        chlorosis_pct=metrics.chlorosis_pct,
+                        necrosis_pct=metrics.necrosis_pct,
+                        inference_mode="TRAINED_MODEL",
+                        limitations=(
+                            "Stage 1/2/3 MobileNetV2 ONNX models verified Bengal gram species, plant part, and disease/pest class. "
+                            "Physically inspect lower stems/taproots or pod interiors to confirm before field intervention."
+                        ),
+                        recommended_actions=list(_KVK_ACTION_CHECKLISTS[s3_cls]),
+                        disease_info=_merge_disease_info(s3_cls),
+                        kvk_referral_recommended=(s3_cls != "Healthy" or s3_conf < 0.72),
                     )
 
                 gemini_out = _try_gemini_vision_classification(image_bytes, bgr, content_type, cfg)
@@ -1236,8 +1380,19 @@ def _classify_leaf_core(
                 kvk_referral_recommended=False,
             )
 
-        pred_class: LeafDiagnosisLabel = gemini_out.predicted_class
-        conf = round(gemini_out.disease_confidence, 4)
+        s3_result = (
+            _try_stage3_disease_onnx(image_bytes, bgr, models_dir)
+            if not _is_synthetic_diagram(bgr)
+            else None
+        )
+        use_s3 = s3_result is not None and s3_result[1] >= 0.70
+        pred_class: LeafDiagnosisLabel = s3_result[0] if use_s3 else gemini_out.predicted_class
+        conf = s3_result[1] if use_s3 else round(gemini_out.disease_confidence, 4)
+        bounds_str = (
+            s3_result[2]
+            if use_s3
+            else "Gemini Vision visual diagnosis calibrated with OpenCV HSV pixel metrics (±0.08)"
+        )
         info = _merge_disease_info(
             pred_class,
             observed_symptoms=gemini_out.visual_symptoms_observed,
@@ -1250,11 +1405,11 @@ def _classify_leaf_core(
             verification_reason=gemini_out.verification_reason,
             predicted_class=pred_class,
             confidence=conf,
-            confidence_bounds="Gemini Vision visual diagnosis calibrated with OpenCV HSV pixel metrics (±0.08)",
+            confidence_bounds=bounds_str,
             green_pct=metrics.green_pct,
             chlorosis_pct=metrics.chlorosis_pct,
             necrosis_pct=metrics.necrosis_pct,
-            inference_mode="GEMINI_VISION_HYBRID",
+            inference_mode="TRAINED_MODEL" if use_s3 else "GEMINI_VISION_HYBRID",
             limitations=(
                 "Gemini Vision identifies foliage species and surface lesion patterns paired with OpenCV tissue percentages. "
                 "Always split stems/taproots physically for soil-borne wilt vs dry root rot confirmation."

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, Lock } from 'lucide-react';
+import { ArrowLeftRight, Eye, EyeOff, Lock } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertBanner } from '../../components/AlertBanner';
 import { GoogleAuthButton } from '../../components/GoogleAuthButton';
+import { FarmerFieldIllustration } from '../../components/illustrations/AgriIllustrations';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
+import { supabase } from '../../lib/supabase';
 
 export function AuthPortal({ initialMode = 'signin' }) {
   const { lang, taluksList, selectedTalukRecord, t } = useApp();
@@ -37,8 +39,46 @@ export function AuthPortal({ initialMode = 'signin' }) {
 
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [noticeMsg, setNoticeMsg] = useState('');
+
+  async function handleForgotPassword() {
+    setErrorMsg('');
+    setNoticeMsg('');
+    if (!email.trim()) {
+      setErrorMsg(
+        lang === 'kn'
+          ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಲು ದಯವಿಟ್ಟು ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ.'
+          : 'Please enter your email address above to reset your password.'
+      );
+      return;
+    }
+    if (!supabase) {
+      setErrorMsg('Authentication is not configured.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      });
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        setNoticeMsg(
+          lang === 'kn'
+            ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅನ್ನು ನಿಮ್ಮ ಇಮೇಲ್‌ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.'
+            : 'Password reset link sent to your email inbox.'
+        );
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Could not send reset email.');
+    } finally {
+      setResetBusy(false);
+    }
+  }
 
   function handleSwapMode(nextMode) {
     if (nextMode === mode) return;
@@ -135,20 +175,25 @@ export function AuthPortal({ initialMode = 'signin' }) {
   return (
     <div className="auth-page-wrap">
       <section className="auth-card" aria-labelledby="auth-portal-heading">
-        <div className="auth-card-header">
-          <div className="auth-card-top-row">
-            <span className="sidebar-brand-code">{t('app.code')}</span>
-            <span className="auth-mandatory-tag">
-              <Lock size={11} strokeWidth={2} aria-hidden="true" />
-              <span>{t('auth.mandatoryBadge')}</span>
-            </span>
+        <div className="auth-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <div>
+            <div className="auth-card-top-row">
+              <span className="sidebar-brand-code" style={{ color: 'var(--forest-green)' }}>
+                {lang === 'kn' ? 'ಕಡಲೆ ಕೇಂದ್ರ · ಗದಗ' : 'KadaleKendra · Gadag'}
+              </span>
+              <span className="auth-mandatory-tag">
+                <Lock size={11} strokeWidth={2} aria-hidden="true" />
+                <span>{t('auth.mandatoryBadge')}</span>
+              </span>
+            </div>
+            <h2 id="auth-portal-heading" className="view-title" style={{ marginTop: 6 }}>
+              {isSignUp ? t('auth.signUpTitle') : t('auth.signInTitle')}
+            </h2>
+            <p className="view-meta-line" style={{ marginTop: 4 }}>
+              {isSignUp ? t('auth.signUpSubtitle') : t('auth.signInSubtitle')}
+            </p>
           </div>
-          <h2 id="auth-portal-heading" className="view-title" style={{ marginTop: 6 }}>
-            {isSignUp ? t('auth.signUpTitle') : t('auth.signInTitle')}
-          </h2>
-          <p className="view-meta-line" style={{ marginTop: 4 }}>
-            {isSignUp ? t('auth.signUpSubtitle') : t('auth.signInSubtitle')}
-          </p>
+          <FarmerFieldIllustration size={74} />
         </div>
 
         {/* Interactive Swap Switcher Tabs (Sign In <-> Register) */}
@@ -253,19 +298,63 @@ export function AuthPortal({ initialMode = 'signin' }) {
             </div>
 
             <div className="form-field">
-              <label htmlFor="auth-password" className="form-label">
-                <span>{t('auth.passwordLabel')}</span>
-              </label>
-              <input
-                id="auth-password"
-                type="password"
-                autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                className="form-input"
-                placeholder={isSignUp ? t('auth.passwordMinHint') : '••••••••'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label htmlFor="auth-password" className="form-label">
+                  <span>{t('auth.passwordLabel')}</span>
+                </label>
+                {!isSignUp && (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={resetBusy}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--primary-green)',
+                      fontWeight: 600,
+                      fontSize: 12.5,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {resetBusy
+                      ? 'Sending...'
+                      : lang === 'kn'
+                      ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿರುವಿರಾ?'
+                      : 'Forgot password?'}
+                  </button>
+                )}
+              </div>
+              <div style={{ position: 'relative' }}>
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                  className="form-input"
+                  style={{ width: '100%', paddingRight: 44 }}
+                  placeholder={isSignUp ? t('auth.passwordMinHint') : '••••••••'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: 8,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    border: 'none',
+                    background: 'transparent',
+                    color: 'var(--ink-secondary)',
+                    cursor: 'pointer',
+                    padding: 6,
+                  }}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             {isSignUp && (

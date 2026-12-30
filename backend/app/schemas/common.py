@@ -36,6 +36,8 @@ LeafClass = Literal[
     "Fusarium Wilt",
     "Ascochyta Blight",
     "Dry Root Rot",
+    "Gram Pod Borer",
+    "Phosphorus Deficiency",
 ]
 
 LeafDiagnosisLabel = Literal[
@@ -43,6 +45,8 @@ LeafDiagnosisLabel = Literal[
     "Fusarium Wilt",
     "Ascochyta Blight",
     "Dry Root Rot",
+    "Gram Pod Borer",
+    "Phosphorus Deficiency",
     "Not Bengal Gram",
 ]
 

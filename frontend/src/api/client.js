@@ -73,13 +73,33 @@ export async function apiRequest(path, options = {}) {
     }
 
     if (!response.ok) {
-      const detail =
+      const rawDetail =
         (payload && typeof payload === 'object' && (payload.detail || payload.message)) ||
         (typeof payload === 'string' && payload) ||
         `HTTP ${response.status}`;
-      throw new ApiError(String(detail), {
+
+      let formattedDetail = rawDetail;
+      if (Array.isArray(rawDetail)) {
+        formattedDetail = rawDetail
+          .map((item) => {
+            if (typeof item === 'string') return item;
+            if (item && typeof item === 'object') {
+              const loc = Array.isArray(item.loc)
+                ? item.loc.filter((part) => part !== 'body' && part !== 'measurements').join('.')
+                : '';
+              const msg = item.msg || item.message || JSON.stringify(item);
+              return loc ? `${loc}: ${msg}` : msg;
+            }
+            return String(item);
+          })
+          .join(' | ');
+      } else if (rawDetail && typeof rawDetail === 'object') {
+        formattedDetail = rawDetail.message || rawDetail.msg || JSON.stringify(rawDetail);
+      }
+
+      throw new ApiError(String(formattedDetail), {
         status: response.status,
-        detail,
+        detail: formattedDetail,
         url,
       });
     }
@@ -338,4 +358,81 @@ export function postChatReset(payload, token, options = {}) {
     timeoutMs: 12000,
     ...options,
   });
+}
+
+
+export function fetchSoilKnowledgeBase(options = {}) {
+  return apiGet('/api/soil/knowledge-base', options);
+}
+
+export function analyzeSoilProfile(payload, options = {}) {
+  return apiPost('/api/soil/analyze', payload, { timeoutMs: 15000, ...options });
+}
+
+export function parseSoilReportOcr(payload, options = {}) {
+  return apiPost('/api/soil/ocr-parse', payload, { timeoutMs: 10000, ...options });
+}
+
+export function fetchSoilReports(options = {}) {
+  return apiGet('/api/soil/reports', options);
+}
+
+export function fetchSoilLabs(options = {}) {
+  return apiGet('/api/soil/labs', options);
+}
+
+export function submitSoilExpertConsult(payload, options = {}) {
+  return apiPost('/api/soil/expert-consult', payload, { timeoutMs: 12000, ...options });
+}
+
+export function fetchSoilExpertConsults(options = {}) {
+  return apiGet('/api/soil/expert-consult', options);
+}
+
+
+export function fetchHelpDeskHome(talukId = 'gadag', options = {}) {
+  return apiGet(`/api/helpdesk/home?taluk_id=${encodeURIComponent(talukId)}`, options);
+}
+
+export function createHelpDeskQuery(payload, options = {}) {
+  return apiPost('/api/helpdesk/queries', payload, { timeoutMs: 12000, ...options });
+}
+
+export function fetchHelpDeskQueries(status = '', options = {}) {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  return apiGet(`/api/helpdesk/queries${qs}`, options);
+}
+
+export function postHelpDeskFollowUp(queryId, payload, options = {}) {
+  return apiPost(`/api/helpdesk/queries/${encodeURIComponent(queryId)}/followup`, payload, options);
+}
+
+export function fetchRegionalAlerts(talukId = '', options = {}) {
+  const qs = talukId ? `?taluk_id=${encodeURIComponent(talukId)}` : '';
+  return apiGet(`/api/helpdesk/alerts${qs}`, options);
+}
+
+export function publishRegionalAlert(payload, options = {}) {
+  return apiPost('/api/helpdesk/alerts', payload, options);
+}
+
+export function subscribeRegionalAlerts(payload, options = {}) {
+  return apiPost('/api/helpdesk/alerts/subscribe', payload, options);
+}
+
+export function submitPestReport(payload, options = {}) {
+  return apiPost('/api/helpdesk/pest-reports', payload, options);
+}
+
+export function fetchPestReports(talukId = '', options = {}) {
+  const qs = talukId ? `?taluk_id=${encodeURIComponent(talukId)}` : '';
+  return apiGet(`/api/helpdesk/pest-reports${qs}`, options);
+}
+
+export function adminAssignHelpDeskQuery(queryId, payload, options = {}) {
+  return apiPatch(`/api/helpdesk/admin/queries/${encodeURIComponent(queryId)}/assign`, payload, options);
+}
+
+export function adminReviewPestReport(reportId, payload, options = {}) {
+  return apiPatch(`/api/helpdesk/admin/pest-reports/${reportId}/review`, payload, options);
 }

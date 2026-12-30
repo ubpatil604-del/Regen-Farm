@@ -1,39 +1,80 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
+  Camera,
   ClipboardList,
-  LayoutGrid,
+  CloudSun,
+  FlaskConical,
+  Home,
+  Leaf,
   LogIn,
   LogOut,
   MessageSquare,
-  Microscope,
+  PhoneCall,
   Sprout,
   TrendingUp,
+  User,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 
-const NAV_ITEMS = [
-  { to: '/app/overview', labelKey: 'nav.overview', Icon: LayoutGrid, end: true },
-  { to: '/app/advisory', labelKey: 'nav.advisory', Icon: Sprout, end: false },
-  { to: '/app/disease', labelKey: 'nav.disease', Icon: Microscope, end: false },
-  { to: '/app/market', labelKey: 'nav.market', Icon: TrendingUp, end: false },
-  { to: '/app/logs', labelKey: 'nav.logs', Icon: ClipboardList, end: false },
-  { to: '/app/assistant', labelKey: 'nav.assistant', Icon: MessageSquare, end: false },
+const NAV_GROUPS = [
+  {
+    groupEn: 'OVERVIEW',
+    groupKn: 'ಅವಲೋಕನ',
+    items: [
+      { to: '/app/overview', labelEn: 'Home', labelKn: 'ಮುಖಪುಟ', Icon: Home, end: true },
+    ],
+  },
+  {
+    groupEn: 'MY FARM',
+    groupKn: 'ನನ್ನ ಹೊಲ',
+    items: [
+      { to: '/app/advisory', labelEn: 'Farm Advisory', labelKn: 'ಹೊಲದ ಸಲಹೆ', Icon: Sprout, end: false },
+      { to: '/app/lifecycle', labelEn: 'Crop Lifecycle', labelKn: 'ಬೆಳೆ ಬೆಳವಣಿಗೆ', Icon: Leaf, end: false },
+      { to: '/app/soil-test', labelEn: 'SoilTest & Nutrition', labelKn: 'ಮಣ್ಣು ಪರೀಕ್ಷೆ', Icon: FlaskConical, end: false },
+      { to: '/app/disease', labelEn: 'Disease Scan', labelKn: 'ರೋಗ ಸ್ಕ್ಯಾನ್', Icon: Camera, end: false },
+    ],
+  },
+  {
+    groupEn: 'FARM INTELLIGENCE',
+    groupKn: 'ಕೃಷಿ ಮಾಹಿತಿ',
+    items: [
+      { to: '/app/weather', labelEn: 'Weather', labelKn: 'ಹವಾಮಾನ', Icon: CloudSun, end: false },
+      { to: '/app/market', labelEn: 'Mandi & Profit', labelKn: 'ಮಂಡಿ ಮತ್ತು ಲಾಭ', Icon: TrendingUp, end: false },
+      { to: '/app/logs', labelEn: 'Field Records', labelKn: 'ಹೊಲದ ದಾಖಲೆಗಳು', Icon: ClipboardList, end: false },
+    ],
+  },
+  {
+    groupEn: 'SUPPORT',
+    groupKn: 'ಸಹಾಯ',
+    items: [
+      { to: '/app/help-desk', labelEn: 'Help Desk', labelKn: 'ರೈತ ಸಹಾಯ ಕೇಂದ್ರ', Icon: PhoneCall, end: false },
+      { to: '/app/assistant', labelEn: 'Kadale Sathi', labelKn: 'ಕಡಲೆ ಸಾಥಿ', Icon: MessageSquare, end: false },
+    ],
+  },
+  {
+    groupEn: 'ACCOUNT',
+    groupKn: 'ಖಾತೆ',
+    items: [
+      { to: '/app/profile', labelEn: 'Profile & Settings', labelKn: 'ಪ್ರೊಫೈಲ್', Icon: User, end: false },
+    ],
+  },
 ];
 
 export function Sidebar({ isOpen, onClose }) {
-  const { lang, lowBandwidth, taluksList, selectedTalukRecord, isCalcareousRisk, t } = useApp();
+  const { lang, lowBandwidth, taluksList, selectedTalukRecord, t } = useApp();
   const { isAuthenticated, user, accountProfile, signOut } = useAuth();
   const [avatarFailed, setAvatarFailed] = useState(false);
 
+  const isKn = lang === 'kn';
   const displayName =
     accountProfile?.full_name ||
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
     (user?.email ? user.email.split('@')[0] : '') ||
-    t('auth.farmerDefaultName');
+    (isKn ? 'ರೈತ' : 'Farmer');
 
   const avatarUrl =
     !lowBandwidth && !avatarFailed
@@ -45,18 +86,11 @@ export function Sidebar({ isOpen, onClose }) {
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
-    .join('') || 'GF';
+    .join('') || 'KK';
 
   useEffect(() => {
     setAvatarFailed(false);
   }, [accountProfile?.avatar_url, user?.id]);
-
-  const defaultTalukObj = taluksList.find((tk) => tk.id === accountProfile?.default_taluk_id);
-  const accountTalukLabel = defaultTalukObj
-    ? lang === 'kn'
-      ? defaultTalukObj.name_kn
-      : defaultTalukObj.name_en
-    : '';
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -67,9 +101,7 @@ export function Sidebar({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const activeTalukLabel =
-    lang === 'kn' ? selectedTalukRecord.name_kn : selectedTalukRecord.name_en;
-  const activePh = Number(selectedTalukRecord.default_ph).toFixed(1);
+  const activeTalukLabel = isKn ? selectedTalukRecord.name_kn : selectedTalukRecord.name_en;
 
   return (
     <>
@@ -80,13 +112,17 @@ export function Sidebar({ isOpen, onClose }) {
       />
       <aside
         className={`workbench-sidebar ${isOpen ? 'is-open' : ''}`}
-        aria-label="Primary workbench navigation"
+        aria-label="Primary navigation"
       >
-        <div className="sidebar-top-wrap">
+        <div className="sidebar-top-wrap" style={{ overflowY: 'auto' }}>
           <div className="sidebar-header">
             <div>
-              <div className="sidebar-brand-code">{t('app.code')}</div>
-              <h1 className="sidebar-brand-title">{t('app.title')}</h1>
+              <div className="sidebar-brand-code" style={{ color: 'var(--forest-green)' }}>
+                {isKn ? 'ಕಡಲೆ ಕೇಂದ್ರ · ಗದಗ' : 'KadaleKendra · Gadag'}
+              </div>
+              <h1 className="sidebar-brand-title">
+                {isKn ? 'ಕಡಲೆ ಕೃಷಿ ವೇದಿಕೆ' : 'Bengal Gram Platform'}
+              </h1>
             </div>
             <button
               type="button"
@@ -98,104 +134,90 @@ export function Sidebar({ isOpen, onClose }) {
             </button>
           </div>
 
-          <nav className="sidebar-nav">
-            <div className="sidebar-nav-section">{t('app.scopeHeader')}</div>
-            <ul className="sidebar-nav-list">
-              {NAV_ITEMS.map(({ to, labelKey, Icon, end }) => (
-                <li key={to}>
-                  <NavLink
-                    to={to}
-                    end={end}
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `sidebar-nav-link ${isActive ? 'is-active' : ''}`
-                    }
-                  >
-                    <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span>{t(labelKey)}</span>
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+          <nav className="sidebar-nav" style={{ paddingBottom: 12 }}>
+            {NAV_GROUPS.map((grp) => (
+              <div key={grp.groupEn} style={{ marginTop: 10 }}>
+                <div className="sidebar-nav-section" style={{ fontSize: 10.5, letterSpacing: '0.06em' }}>
+                  {isKn ? grp.groupKn : grp.groupEn}
+                </div>
+                <ul className="sidebar-nav-list">
+                  {grp.items.map(({ to, labelEn, labelKn, Icon, end }) => (
+                    <li key={to}>
+                      <NavLink
+                        to={to}
+                        end={end}
+                        onClick={onClose}
+                        className={({ isActive }) =>
+                          `sidebar-nav-link ${isActive ? 'is-active' : ''}`
+                        }
+                      >
+                        <Icon size={17} strokeWidth={1.85} aria-hidden="true" />
+                        <span>{isKn ? labelKn : labelEn}</span>
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
         </div>
 
-        <footer className="sidebar-footer">
-          <div className="sidebar-account-box">
-            {isAuthenticated ? (
-              <>
-                <div className="sidebar-account-row">
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt={displayName}
-                      className="sidebar-avatar-img"
-                      referrerPolicy="no-referrer"
-                      onError={() => setAvatarFailed(true)}
-                    />
-                  ) : (
-                    <span className="sidebar-avatar-initials mono-num" aria-hidden="true">
-                      {initials}
-                    </span>
-                  )}
-                  <div className="sidebar-account-meta">
-                    <span className="sidebar-account-name">{displayName}</span>
-                    <span className="sidebar-account-sub">
-                      {accountProfile?.onboarding_completed === false ? (
-                        <Link to="/auth/callback" onClick={onClose} className="auth-inline-link">
-                          {t('auth.completeTalukSetup')}
-                        </Link>
-                      ) : (
-                        accountTalukLabel || user?.email || ''
-                      )}
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="sidebar-auth-btn"
-                  onClick={() => signOut()}
-                >
-                  <LogOut size={13} aria-hidden="true" />
-                  <span>{t('auth.signOutBtn')}</span>
-                </button>
-              </>
+        <div className="sidebar-footer" style={{ padding: 12, borderTop: '1px solid var(--border-hairline)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                onError={() => setAvatarFailed(true)}
+                style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }}
+              />
             ) : (
-              <div className="sidebar-guest-box">
-                <div className="sidebar-account-sub">{t('auth.guestSessionLabel')}</div>
-                <div className="sidebar-guest-actions">
-                  <Link
-                    to="/signin"
-                    onClick={onClose}
-                    className="sidebar-auth-link"
-                  >
-                    <LogIn size={13} aria-hidden="true" />
-                    <span>{t('auth.signInBtn')}</span>
-                  </Link>
-                  <Link
-                    to="/signup"
-                    onClick={onClose}
-                    className="sidebar-auth-link"
-                  >
-                    <span>{t('auth.signUpShort')}</span>
-                  </Link>
-                </div>
-              </div>
+              <span
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--soft-mint)',
+                  color: 'var(--forest-green)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: 12.5,
+                }}
+              >
+                {initials}
+              </span>
             )}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {displayName}
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>{activeTalukLabel}</div>
+            </div>
           </div>
 
-          <div className="sidebar-active-context">
-            <span className="sidebar-context-taluk">{activeTalukLabel}</span>
-            <span
-              className={`status-tag mono-num ${isCalcareousRisk ? 'status-tag--attention' : 'status-tag--optimal'
-                }`}
+          {isAuthenticated ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ width: '100%', minHeight: 40, fontSize: 12.5 }}
+              onClick={signOut}
             >
-              pH {activePh}
-            </span>
-          </div>
-          <div className="sidebar-scope-label">{t('app.scopeFooterTitle')}</div>
-          <div className="sidebar-scope-sub">{t('app.scopeFooterSub')}</div>
-        </footer>
+              <LogOut size={15} aria-hidden="true" />
+              <span>{isKn ? 'ಲಾಗ್ ಔಟ್' : 'Sign Out'}</span>
+            </button>
+          ) : (
+            <Link
+              to="/signin"
+              className="btn-primary"
+              style={{ width: '100%', minHeight: 40, fontSize: 12.5 }}
+            >
+              <LogIn size={15} aria-hidden="true" />
+              <span>{isKn ? 'ಸೈನ್ ಇನ್' : 'Sign In'}</span>
+            </Link>
+          )}
+        </div>
       </aside>
     </>
   );

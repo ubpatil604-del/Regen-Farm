@@ -1,10 +1,24 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertBanner } from '../components/AlertBanner';
 import { GadagMap } from '../components/GadagMap';
+import {
+  HomeAgriBanner,
+  HomeQuickAccessGrid,
+  HomeWeatherPanel,
+} from '../components/HomeDashboardSections';
+import { BengalGramPodIllustration } from '../components/illustrations/AgriIllustrations';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { ReadAloudButton } from '../components/voice/ReadAloudButton';
 import { WeatherTelemetryCard } from '../components/WeatherTelemetryCard';
 import { useApp } from '../context/AppContext';
+import {
+  computeDaysAfterSowing,
+  estimateStageIndexFromDas,
+  loadSavedCropProfile,
+  NINE_GROWTH_STAGES,
+  VARIETY_MATURITY_DAYS,
+} from '../utils/cropJourneyData';
 import {
   formatAgroZoneLabel,
   formatApmcName,
@@ -197,9 +211,107 @@ export function DistrictOverview() {
       ? overviewData.calcareous_risk.summary
       : t('alerts.calcareousBody', { taluk: activeTalukLabel });
 
+  const savedCrop = useMemo(() => loadSavedCropProfile(), []);
+  const cropVariety = savedCrop?.variety || 'JG-11';
+  const das = computeDaysAfterSowing(savedCrop?.sowingDate);
+  const currentStageIdx =
+    savedCrop?.confirmedStageIdx !== undefined && savedCrop?.confirmedStageIdx !== null
+      ? Number(savedCrop.confirmedStageIdx)
+      : estimateStageIndexFromDas(das, cropVariety);
+  const currentStage = NINE_GROWTH_STAGES[currentStageIdx] || NINE_GROWTH_STAGES[0];
+  const maturityDays = VARIETY_MATURITY_DAYS[cropVariety]?.default || 98;
+  const cropProgressPct =
+    das === null ? 0 : Math.max(0, Math.min(100, Math.round((das / maturityDays) * 100)));
+
   return (
     <div className="view-stack">
-      <div className="view-header-bar">
+      <div className="kk-home-stack">
+        <HomeWeatherPanel
+          weather={activeWeather}
+          talukLabel={activeTalukLabel}
+          phNum={phNum}
+          isCalcareousRisk={isCalcareousRisk}
+        />
+
+        {/* Section B: My Crop Today */}
+        <section className="section-card" aria-label={lang === 'kn' ? 'ಇಂದು ನನ್ನ ಬೆಳೆ' : 'My Crop Today'}>
+          <div className="section-card-body" style={{ padding: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <BengalGramPodIllustration size={56} />
+              <div>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--primary-green)', textTransform: 'uppercase' }}>
+                  {lang === 'kn' ? 'ಇಂದು ನನ್ನ ಬೆಳೆ' : 'My Crop Today'} · {activeTalukLabel} ({cropVariety})
+                </div>
+                <div style={{ fontSize: 16.5, fontWeight: 700, marginTop: 2 }}>
+                  {lang === 'kn' ? currentStage.knTitle : currentStage.enTitle}
+                  {das !== null ? ` (${das} DAS · ${cropProgressPct}%)` : ''}
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--ink-secondary)', marginTop: 2 }}>
+                  {das === null
+                    ? lang === 'kn'
+                      ? 'ಬಿತ್ತನೆ ದಿನಾಂಕ ನಮೂದಿಸಿದರೆ ದೈನಂದಿನ ಬೆಳೆ ಹಂತ ಸಿಗುತ್ತದೆ.'
+                      : 'Set your sowing date to track daily Bengal gram growth & tasks.'
+                    : lang === 'kn'
+                    ? currentStage.doTodayKn
+                    : currentStage.doToday}
+                </div>
+              </div>
+            </div>
+            <Link to="/app/lifecycle" className="btn-primary" style={{ minHeight: 42, padding: '6px 14px', fontSize: 13 }}>
+              {lang === 'kn' ? 'ಬೆಳೆ ಪ್ರಯಾಣ ನೋಡಿ' : 'View Crop Journey'}
+            </Link>
+          </div>
+        </section>
+
+        <HomeAgriBanner
+          talukLabel={activeTalukLabel}
+          isCalcareousRisk={isCalcareousRisk}
+          modalPrice={modalPrice}
+        />
+
+        <HomeQuickAccessGrid />
+
+        {/* Section D & E: Today's Recommendations & Recorded Market Summary */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+          <section className="section-card" style={{ marginBottom: 0 }}>
+            <div className="section-card-header">
+              <h3 className="section-card-title">{lang === 'kn' ? 'ಇಂದಿನ ಪ್ರಮುಖ ಸಲಹೆ' : "Today's Priority Action"}</h3>
+            </div>
+            <div className="section-card-body" style={{ padding: 14, fontSize: 13.5 }}>
+              {isCalcareousRisk
+                ? lang === 'kn'
+                  ? `${activeTalukLabel} ಮಣ್ಣಿನ pH ${phNum.toFixed(1)} > 7.8: ಎಲೆ ಹಳದಿ ತಡೆಯಲು ZnSO4 ಮತ್ತು 0.5% FeSO4 ಸಿಂಪಡಣೆ ಯೋಜಿಸಿ.`
+                  : `${activeTalukLabel} soil pH ${phNum.toFixed(1)} > 7.8: Plan ZnSO4 + 0.5% FeSO4 foliar spray to prevent iron chlorosis.`
+                : lang === 'kn'
+                ? currentStage.doTodayKn
+                : currentStage.doToday}
+            </div>
+          </section>
+
+          <section className="section-card" style={{ marginBottom: 0 }}>
+            <div className="section-card-header">
+              <h3 className="section-card-title">{lang === 'kn' ? 'ದಾಖಲಾದ ಮಂಡಿ ದರ' : 'Recorded APMC Market Summary'}</h3>
+            </div>
+            <div className="section-card-body" style={{ padding: 14, fontSize: 13.5 }}>
+              {modalPrice !== null && modalPrice !== undefined ? (
+                <>
+                  <div className="mono-num" style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary-green)' }}>
+                    ₹{Number(modalPrice).toLocaleString('en-IN')} / qtl
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)', marginTop: 4 }}>
+                    {formatApmcName(activeTaluk.nearest_apmc, t)} · Recorded: {priceDate || 'N/A'} ·{' '}
+                    {mspDelta >= 0 ? `+₹${Number(mspDelta)}` : `-₹${Math.abs(Number(mspDelta))}`} vs RMS 2027-28 MSP (₹5,958)
+                  </div>
+                </>
+              ) : (
+                <span style={{ color: 'var(--ink-secondary)' }}>{t('overview.liveApiNeeded')}</span>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div className="view-header-bar" style={{ marginTop: 8 }}>
         <div>
           <h2 className="view-title">
             {t('nav.overview')} — {activeTalukLabel}
@@ -329,7 +441,7 @@ export function DistrictOverview() {
       />
 
       {/* 5-Indicator Regenerative Index Table */}
-      <section className="section-card" aria-labelledby="regen-table-heading">
+      <section id="regen" className="section-card" aria-labelledby="regen-table-heading">
         <div className="section-card-header">
           <div>
             <h3 id="regen-table-heading" className="section-card-title">

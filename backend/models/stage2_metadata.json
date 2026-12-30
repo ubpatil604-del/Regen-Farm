@@ -3,19 +3,13 @@
   "backbone": "MobileNetV2",
   "classes": [
     "emergence",
-    "flowers",
     "leaves",
-    "pods",
-    "stems",
-    "whole_plant"
+    "stems"
   ],
   "class_mapping": {
     "0": "emergence",
-    "1": "flowers",
-    "2": "leaves",
-    "3": "pods",
-    "4": "stems",
-    "5": "whole_plant"
+    "1": "leaves",
+    "2": "stems"
   },
   "preprocessing": {
     "image_size": [
@@ -24,129 +18,54 @@
     ],
     "color_mode": "RGB",
     "exif_transpose": true,
-    "normalization_embedded_in_onnx": true,
-    "input_scale": "[0.0, 1.0] float32 CHW",
-    "imagenet_mean": [
-      0.485,
-      0.456,
-      0.406
-    ],
-    "imagenet_std": [
-      0.229,
-      0.224,
-      0.225
-    ]
+    "normalization_embedded_in_onnx": true
   },
   "dataset_counts": {
-    "total_unique_bengalgram": 611,
-    "train": 427,
-    "val": 92,
-    "test": 92
+    "total_unique_bengalgram": 140,
+    "train": 100,
+    "val": 20,
+    "test": 20
   },
   "evaluation": {
-    "test_accuracy": 0.837,
-    "test_macro_f1": 0.7962,
+    "test_accuracy": 0.95,
+    "test_macro_f1": 0.9348,
     "test_confusion_matrix": [
       [
-        4,
-        0,
-        0,
-        0,
+        7,
         0,
         0
       ],
       [
         0,
-        22,
-        1,
-        0,
-        5,
-        2
-      ],
-      [
-        2,
-        0,
-        15,
-        0,
-        0,
-        1
-      ],
-      [
-        0,
-        0,
-        0,
-        6,
-        1,
+        3,
         0
       ],
       [
         0,
         1,
-        1,
-        1,
-        28,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        2
+        9
       ]
     ],
     "classification_report": {
       "emergence": {
-        "precision": 0.6666666666666666,
+        "precision": 1.0,
         "recall": 1.0,
-        "f1-score": 0.8,
-        "support": 4.0
-      },
-      "flowers": {
-        "precision": 0.9565217391304348,
-        "recall": 0.7333333333333333,
-        "f1-score": 0.8301886792452831,
-        "support": 30.0
-      },
-      "leaves": {
-        "precision": 0.8823529411764706,
-        "recall": 0.8333333333333334,
-        "f1-score": 0.8571428571428571,
-        "support": 18.0
-      },
-      "pods": {
-        "precision": 0.8571428571428571,
-        "recall": 0.8571428571428571,
-        "f1-score": 0.8571428571428571,
+        "f1-score": 1.0,
         "support": 7.0
       },
-      "stems": {
-        "precision": 0.8235294117647058,
-        "recall": 0.9032258064516129,
-        "f1-score": 0.8615384615384616,
-        "support": 31.0
-      },
-      "whole_plant": {
-        "precision": 0.4,
+      "leaves": {
+        "precision": 0.75,
         "recall": 1.0,
-        "f1-score": 0.5714285714285714,
-        "support": 2.0
+        "f1-score": 0.8571,
+        "support": 3.0
       },
-      "accuracy": 0.8369565217391305,
-      "macro avg": {
-        "precision": 0.7643689359801892,
-        "recall": 0.8878392217101895,
-        "f1-score": 0.7962402377496717,
-        "support": 92.0
-      },
-      "weighted avg": {
-        "precision": 0.8649356907224137,
-        "recall": 0.8369565217391305,
-        "f1-score": 0.8411389267008628,
-        "support": 92.0
+      "stems": {
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1-score": 0.9474,
+        "support": 10.0
       }
     }
   },
-  "trained_at": "2026-12-10T14:39:51.062281+00:00"
+  "trained_at": "2026-12-30T10:47:44.054347+00:00"
 }

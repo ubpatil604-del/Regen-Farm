@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -106,6 +106,8 @@ function getOfflineFallback(text) {
 export function FarmerAssistant() {
   const { lang, lowBandwidth, selectedTalukRecord, t } = useApp();
   const { session } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const consumedQueryRef = useRef('');
   const {
     isListening,
     audioLevel,
@@ -320,6 +322,18 @@ export function FarmerAssistant() {
       t,
     ]
   );
+
+  useEffect(() => {
+    const q = searchParams.get('q')?.trim();
+    if (!historyLoaded || !q || consumedQueryRef.current === q) return;
+    consumedQueryRef.current = q;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('q');
+      return next;
+    }, { replace: true });
+    sendMessage(q, 'voice');
+  }, [historyLoaded, searchParams, sendMessage, setSearchParams]);
 
   const handleMicStart = useCallback(() => {
     if (sending) return;
@@ -557,6 +571,35 @@ export function FarmerAssistant() {
 
         <div ref={feedEndRef} />
       </section>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          padding: '8px 12px',
+          backgroundColor: 'var(--warm-cream)',
+          border: '1px solid #EAD9AF',
+          borderRadius: 12,
+          marginBottom: 8,
+          fontSize: 13,
+          flexWrap: 'wrap',
+        }}
+      >
+        <span style={{ fontWeight: 600 }}>
+          {lang === 'kn'
+            ? 'ನೀವು ಹುಲಕೋಟಿ ಕೃಷಿ ವಿಜ್ಞಾನ ಕೇಂದ್ರದ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಲು ಬಯಸುವಿರಾ?'
+            : 'Would you like to contact KVK Hulkoti?'}
+        </span>
+        <Link
+          to="/app/help-desk"
+          className="btn-secondary"
+          style={{ minHeight: 36, padding: '4px 12px', fontSize: 12.5 }}
+        >
+          <span>{lang === 'kn' ? 'ರೈತ ಸಹಾಯ ಕೇಂದ್ರ' : 'Open Help Desk'}</span>
+        </Link>
+      </div>
 
       <form className="chat-composer" onSubmit={handleFormSubmit}>
         <div className="chat-composer-row">

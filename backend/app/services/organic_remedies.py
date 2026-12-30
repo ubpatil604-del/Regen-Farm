@@ -396,6 +396,138 @@ _ORGANIC_PROTOCOLS: dict[str, _BilingualOrganicProtocol] = {
             ),
         ),
     ),
+    "Gram Pod Borer": _BilingualOrganicProtocol(
+        target_condition_en="Gram Pod Borer (Helicoverpa armigera)",
+        target_condition_kn="ಕಡಲೆ ಕಾಯಿ ಕೊರಕ ಹುಳು (Helicoverpa armigera)",
+        summary_banner_en=(
+            "100% Organic IPM Protocol (Zero Synthetic Insecticides): Install pheromone traps & bird perches, "
+            "and spray Neem (NSKE 5% / Azadirachtin 1500 ppm 3 ml/L) + HaNPV (250 LE/acre) at early larval instars."
+        ),
+        summary_banner_kn=(
+            "100% ಸಾವಯವ ಸಮಗ್ರ ಕೀಟ ನಿರ್ವಹಣೆ (ರಾಸಾಯನಿಕ ಕೀಟನಾಶಕ ರಹಿತ): ಲಿಂಗಾಕರ್ಷಕ ಬಲೆ ಮತ್ತು ಪಕ್ಷಿ ಆಸರೆಗಳನ್ನು ಅಳವಡಿಸಿ, "
+            "ಹುಳುವಿನ ಆರಂಭಿಕ ಹಂತದಲ್ಲಿ ಬೇವಿನ ಎಣ್ಣೆ 1500 ppm (3 ಮಿ.ಲೀ/ಲೀ) ಅಥವಾ HaNPV (250 LE/ಎಕರೆ) ಸಿಂಪಡಿಸಿ."
+        ),
+        containment=_BilingualSection(
+            title_en="1. Monitoring & Mechanical Control",
+            title_kn="1. ನಿಗಾ ಮತ್ತು ಯಾಂತ್ರಿಕ ನಿಯಂತ್ರಣ",
+            summary_en="Catch adult moths early and encourage natural insectivorous birds in Gadag plots.",
+            summary_kn="ತಾಯಿ ಪತಂಗಗಳನ್ನು ಆರಂಭದಲ್ಲಿಯೇ ಹಿಡಿಯಿರಿ ಮತ್ತು ಹೊಲದಲ್ಲಿ ಪಕ್ಷಿಗಳ ಸಹಾಯ ಪಡೆಯಿರಿ.",
+            steps_en=(
+                "Install 4 Helicoverpa pheromone traps/acre and 10 T-shaped bird perches/acre from bud initiation.",
+                "Hand-pick and destroy visible grown green/brown caterpillars from bored pods in small patches.",
+            ),
+            steps_kn=(
+                "ಮೊಗ್ಗು ಹಂತದಿಂದ ಎಕರೆಗೆ 4 ಲಿಂಗಾಕರ್ಷಕ ಬಲೆಗಳು ಮತ್ತು 10 ಟಿ-ಆಕಾರದ ಪಕ್ಷಿ ಆಸರೆ ಕಂಬಗಳನ್ನು ನೆಡಿ.",
+                "ಸಣ್ಣ ಪ್ರದೇಶದಲ್ಲಿ ಕಾಯಿ ಕೊರೆಯುತ್ತಿರುವ ದೊಡ್ಡ ಹುಳುಗಳನ್ನು ಕೈಯಿಂದ ಆರಿಸಿ ನಾಶಪಡಿಸಿ.",
+            ),
+        ),
+        bio_inputs=_BilingualSection(
+            title_en="2. Organic Bio-Larvicide Sprays",
+            title_kn="2. ಸಾವಯವ ಜೈವಿಕ ಸಿಂಪಡಣೆ",
+            summary_en="Target 1st–2nd instar larvae before they bore deep inside developing pods.",
+            summary_kn="ಹುಳುಗಳು ಕಾಯಿಯೊಳಗೆ ಸೇರುವ ಮುನ್ನವೇ ಆರಂಭಿಕ ಹಂತದಲ್ಲಿ ಜೈವಿಕ ದ್ರಾವಣ ಸಿಂಪಡಿಸಿ.",
+            steps_en=(
+                "Spray Neem Seed Kernel Extract (NSKE 5%) or Azadirachtin 1500 ppm (3 ml/L water) as egg-laying deterrent.",
+                "Apply HaNPV (Helicoverpa armigera Nuclear Polyhedrosis Virus @ 250 LE/acre) or Bacillus thuringiensis (Bt @ 1 g/L) during cool evening hours.",
+            ),
+            steps_kn=(
+                "ಮೊಟ್ಟೆ ಇಡುವುದನ್ನು ತಡೆಯಲು ಬೇವಿನ ಬೀಜದ ಕಷಾಯ (NSKE 5%) ಅಥವಾ ಅಜಾಡಿರಾಕ್ಟಿನ್ 1500 ppm (3 ಮಿ.ಲೀ/ಲೀ) ಸಿಂಪಡಿಸಿ.",
+                "ಸಂಜೆಯ ತಂಪಾದ ವೇಳೆಯಲ್ಲಿ HaNPV (250 LE/ಎಕರೆ) ಅಥವಾ ಬ್ಯಾಸಿಲಸ್ ತುರಿಂಜಿಯೆನ್ಸಿಸ್ (Bt @ 1 ಗ್ರಾಂ/ಲೀ) ಸಿಂಪಡಿಸಿ.",
+            ),
+        ),
+        soil_water_rule=_BilingualSection(
+            title_en="3. Canopy & Trap-Crop Rule",
+            title_kn="3. ಬೆಳೆ ಮತ್ತು ಬಲೆ ಬೆಳೆ ನಿಯಮ",
+            summary_en="Use marigold/coriander border strips to attract natural parasitic wasps.",
+            summary_kn="ಮಿತ್ರ ಪರಾವಲಂಬಿ ಕೀಟಗಳನ್ನು ಆಕರ್ಷಿಸಲು ಚೆಂಡು ಹೂ ಅಥವಾ ಕೊತ್ತಂಬರಿ ಅಂಚು ಬೆಳೆ ಬೆಳೆಯಿರಿ.",
+            steps_en=(
+                "Retain border marigold or coriander rows to sustain Trichogramma and Ichneumonid natural enemies.",
+                "Avoid late evening overhead irrigation during peak moth flight.",
+            ),
+            steps_kn=(
+                "ಟ್ರೈಕೋಗ್ರಾಮಾ ಮತ್ತು ಮಿತ್ರ ಕೀಟಗಳನ್ನು ಉಳಿಸಲು ಹೊಲದ ಅಂಚಿನಲ್ಲಿ ಚೆಂಡು ಹೂ ಅಥವಾ ಕೊತ್ತಂಬರಿ ಬೆಳೆಯಿರಿ.",
+                "ಪತಂಗಗಳ ಹಾರಾಟ ಹೆಚ್ಚಿರುವಾಗ ಸಂಜೆಯ ತುಂತುರು ನೀರಾವರಿ ತಪ್ಪಿಸಿ.",
+            ),
+        ),
+        next_season_prevention=_BilingualSection(
+            title_en="4. Next-Season Pupa Destruction",
+            title_kn="4. ಮುಂದಿನ ಹಂಗಾಮಿನ ಕೋಶ ನಾಶ",
+            summary_en="Expose overwintering soil pupae to sunlight and birds after harvest.",
+            summary_kn="ಕೊಯ್ಲಿನ ನಂತರ ಮಣ್ಣಿನಲ್ಲಿರುವ ಕೀಟದ ಕೋಶಗಳನ್ನು ಬಿಸಿಲು ಮತ್ತು ಪಕ್ಷಿಗಳಿಗೆ ತೆರೆದಿಡಿ.",
+            steps_en=(
+                "Execute deep summer ploughing after harvest to expose resting pupae in black cotton soil.",
+                "Follow synchronous October sowing across neighboring Gadag plots to avoid prolonged staggered pod availability.",
+            ),
+            steps_kn=(
+                "ಕೊಯ್ಲಿನ ನಂತರ ಬೇಸಿಗೆಯಲ್ಲಿ ಆಳವಾದ ಉಳುಮೆ ಮಾಡಿ ಮಣ್ಣಿನಲ್ಲಿರುವ ಕೋಶಗಳನ್ನು ನಾಶಪಡಿಸಿ.",
+                "ಅಕ್ಕಪಕ್ಕದ ಹೊಲಗಳಲ್ಲಿ ಏಕಕಾಲಕ್ಕೆ ಅಕ್ಟೋಬರ್ ಬಿತ್ತನೆ ಮಾಡಿ ಹುಳುಗಳ ಸಂತಾನೋತ್ಪತ್ತಿ ತಡೆಯಿರಿ.",
+            ),
+        ),
+    ),
+    "Phosphorus Deficiency": _BilingualOrganicProtocol(
+        target_condition_en="Phosphorus Deficiency (Nutrient Stress)",
+        target_condition_kn="ರಂಜಕ ಪೋಷಕಾಂಶದ ಕೊರತೆ (Phosphorus Deficiency)",
+        summary_banner_en=(
+            "100% Organic Bio-Nutrition Protocol: Mobilize locked soil phosphorus using PSB (Phosphate Solubilizing Bacteria), "
+            "enriched vermicompost/FYM, and organic foliar nutrition without harsh acidifying chemicals."
+        ),
+        summary_banner_kn=(
+            "100% ಸಾವಯವ ಪೋಷಕಾಂಶ ನಿರ್ವಹಣೆ: ಮಣ್ಣಿನಲ್ಲಿರುವ ರಂಜಕವನ್ನು ಬಿಡುಗಡೆ ಮಾಡಲು ಪಿಎಸ್‌ಬಿ (PSB) ಜೈವಿಕ ಗೊಬ್ಬರ, "
+            "ಸಮೃದ್ಧ ಎರೆಹುಳು ಗೊಬ್ಬರ/ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ ಮತ್ತು ಸಾವಯವ ದ್ರಾವಣ ಬಳಸಿ."
+        ),
+        containment=_BilingualSection(
+            title_en="1. Diagnosis & Soil pH Check",
+            title_kn="1. ರೋಗನಿರ್ಣಯ ಮತ್ತು ಮಣ್ಣಿನ ಪಿಹೆಚ್ ಪರೀಕ್ಷೆ",
+            summary_en="Distinguish older-leaf purple/reddish bronzing from root rot and check calcareous pH lockup.",
+            summary_kn="ಕೆಳಗಿನ ಹಳೆಯ ಎಲೆಗಳ ನೇರಳೆ/ಕೆಂಪು ಬಣ್ಣವನ್ನು ಬೇರು ಕೊಳೆಯಿಂದ ಬೇರ್ಪಡಿಸಿ ಮತ್ತು ಮಣ್ಣಿನ ಪಿಹೆಚ್ ಪರಿಶೀಲಿಸಿ.",
+            steps_en=(
+                "Verify purplish-reddish discoloration starting on older lower leaflets while stems remain firm and intact.",
+                "Check soil pH: in Gadag calcareous black soils (pH > 7.8), free calcium locks native phosphorus into insoluble forms.",
+            ),
+            steps_kn=(
+                "ಕೆಳಗಿನ ಹಳೆಯ ಎಲೆಗಳ ಅಂಚುಗಳಲ್ಲಿ ನೇರಳೆ-ಕೆಂಪು ಬಣ್ಣ ಕಾಣಿಸಿಕೊಂಡು ಕಾಂಡ ಗಟ್ಟಿಯಾಗಿರುವುದನ್ನು ಖಚಿತಪಡಿಸಿ.",
+                "ಮಣ್ಣಿನ ಪಿಹೆಚ್ ಪರಿಶೀಲಿಸಿ: ಗದಗದ ಸುಣ್ಣಯುಕ್ತ ಕಪ್ಪು ಮಣ್ಣಿನಲ್ಲಿ (pH > 7.8) ರಂಜಕವು ಬೇರುಗಳಿಗೆ ಸಿಗದಂತೆ ಬಂಧಿತವಾಗುತ್ತದೆ.",
+            ),
+        ),
+        bio_inputs=_BilingualSection(
+            title_en="2. Organic PSB & Compost Mobilization",
+            title_kn="2. ಸಾವಯವ ಪಿಎಸ್‌ಬಿ ಮತ್ತು ಕಾಂಪೋಸ್ಟ್ ಬಳಕೆ",
+            summary_en="Apply Phosphate Solubilizing Bacteria (PSB) and organic humic acids to unlock root-zone P.",
+            summary_kn="ಬೇರಿನ ವಲಯದಲ್ಲಿ ರಂಜಕ ಲಭ್ಯವಾಗಿಸಲು ಪಿಎಸ್‌ಬಿ (PSB) ಮತ್ತು ಸಾವಯವ ಗೊಬ್ಬರ ನೀಡಿ.",
+            steps_en=(
+                "Drench root zones along moist furrows with PSB (Phosphate Solubilizing Bacteria @ 10 ml/L or 2 kg/acre mixed in 100 kg moist FYM).",
+                "Apply vermicompost / enriched compost tea + Panchagavya (3%) foliar spray to support early flowering and nodulation.",
+            ),
+            steps_kn=(
+                "ತೇವಾಂಶವಿರುವ ಸಾಲುಗಳ ಬೇರಿಗೆ ಪಿಎಸ್‌ಬಿ (PSB @ 10 ಮಿ.ಲೀ/ಲೀ ಅಥವಾ 100 ಕೆಜಿ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರದೊಂದಿಗೆ 2 ಕೆಜಿ/ಎಕರೆ) ನೀಡಿ.",
+                "ಹೂ ಮತ್ತು ಬೇರಿನ ಗಂಟುಗಳ ಬೆಳವಣಿಗೆಗೆ ಎರೆಹುಳು ಗೊಬ್ಬರದ ಕಷಾಯ ಅಥವಾ ಪಂಚಗವ್ಯ (3%) ಎಲೆ ಸಿಂಪಡಣೆ ಮಾಡಿ.",
+            ),
+        ),
+        soil_water_rule=_BilingualSection(
+            title_en="3. Moisture & Root Activity Rule",
+            title_kn="3. ತೇವಾಂಶ ಮತ್ತು ಬೇರಿನ ಚಟುವಟಿಕೆ ನಿಯಮ",
+            summary_en="Phosphorus moves by diffusion in soil water; dry topsoil halts P uptake.",
+            summary_kn="ಮಣ್ಣಿನ ತೇವಾಂಶವಿದ್ದರೆ ಮಾತ್ರ ಬೇರುಗಳು ರಂಜಕವನ್ನು ಹೀರಿಕೊಳ್ಳಲು ಸಾಧ್ಯ.",
+            steps_en=(
+                "Give one light protective irrigation pulse if topsoil is bone-dry at 30–45 DAS, followed by shallow dust mulching.",
+            ),
+            steps_kn=(
+                "30–45 ದಿನಗಳ ಹಂತದಲ್ಲಿ ಮೇಲ್ಮಣ್ಣು ಒಣಗಿದ್ದರೆ ಒಂದು ಹಗುರ ನೀರಾವರಿ ನೀಡಿ, ನಂತರ ಎಡೆಕುಂಟೆಯಿಂದ ಧೂಳು ಹೊದಿಕೆ ಮಾಡಿ.",
+            ),
+        ),
+        next_season_prevention=_BilingualSection(
+            title_en="4. Basal Organic P Enrichment",
+            title_kn="4. ಮುಂದಿನ ಬಿತ್ತನೆ ಪೂರ್ವ ಸಾವಯವ ರಂಜಕ ಪೂರೈಕೆ",
+            summary_en="Pre-incubate rock phosphate / bone meal with FYM + PSB before Rabi sowing.",
+            summary_kn="ಬಿತ್ತನೆಗೆ ಮುನ್ನ ರಾಕ್ ಫಾಸ್ಫೇಟ್ ಅನ್ನು ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ ಮತ್ತು ಪಿಎಸ್‌ಬಿ ಜೊತೆ ಮಾಗಿಸಿ ಬಳಸಿ.",
+            steps_en=(
+                "Co-compost rock phosphate with FYM + PSB for 21 days before October sowing and bioprime seeds with Rhizobium + PSB (10 g/kg seed).",
+            ),
+            steps_kn=(
+                "ಅಕ್ಟೋಬರ್ ಬಿತ್ತನೆಗೂ 21 ದಿನ ಮುನ್ನ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ, ರಾಕ್ ಫಾಸ್ಫೇಟ್ ಮತ್ತು ಪಿಎಸ್‌ಬಿ ಮಿಶ್ರಣವನ್ನು ಕೊಳೆಸಿ ಹಾಕಿ ಹಾಗೂ ಬೀಜಕ್ಕೆ ರೈಜೋಬಿಯಂ + ಪಿಎಸ್‌ಬಿ ಲೇಪಿಸಿ.",
+            ),
+        ),
+    ),
 }
 
 

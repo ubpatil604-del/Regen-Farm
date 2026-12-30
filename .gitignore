@@ -31,9 +31,11 @@ dist-ssr/
 *.ckpt
 *.safetensors
 
-# Local dataset files (preserve directory via .gitkeep)
+# Local dataset files (preserve directory via .gitkeep and versioned soil knowledge base)
 backend/data/*
 !backend/data/.gitkeep
+!backend/data/soil_knowledge/
+!backend/data/soil_knowledge/*.json
 
 # OS & editor artifacts
 .DS_Store

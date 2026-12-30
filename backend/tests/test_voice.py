@@ -57,6 +57,26 @@ def test_parse_disease_camera_and_log_confirmation() -> None:
     assert note_res["needs_confirmation"] is True
 
 
+def test_parse_full_workflow_weather_overview_and_assistant() -> None:
+    weather_res = parse_farmer_intent("Weather", lang="en", active_taluk="gadag")
+    assert weather_res["intent"] == "check_weather"
+    assert weather_res["target_route"] == "/app/overview"
+
+    overview_res = parse_farmer_intent("Switch to Rona overview", lang="en", active_taluk="gadag")
+    assert overview_res["intent"] == "open_overview"
+    assert overview_res["entities"]["taluk"] == "rona"
+    assert overview_res["target_route"] == "/app/overview"
+
+    logs_res = parse_farmer_intent("Open field logs", lang="en", active_taluk="gadag")
+    assert logs_res["intent"] == "log_field_note"
+    assert logs_res["target_route"] == "/app/logs"
+    assert logs_res["needs_confirmation"] is False
+
+    doubt_res = parse_farmer_intent("Why are lower leaves turning yellow?", lang="en", active_taluk="gadag")
+    assert doubt_res["intent"] == "ask_assistant"
+    assert doubt_res["target_route"].startswith("/app/assistant?q=")
+
+
 def test_format_for_speech_strips_symbols_and_expands_units() -> None:
     raw_en = "**Gadag APMC** modal rate is ₹6,140/qtl. Apply *Trichoderma* at 5 g/L."
     spoken_en = format_for_speech(raw_en, "en")

@@ -514,7 +514,7 @@ export function MarketLedger() {
       </section>
 
       {/* Net Harvest Realization Calculator */}
-      <section className="section-card" aria-labelledby="realization-heading">
+      <section id="calculator" className="section-card" aria-labelledby="realization-heading">
         <div className="section-card-header">
           <div>
             <h3 id="realization-heading" className="section-card-title">

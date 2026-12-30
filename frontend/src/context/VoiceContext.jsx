@@ -59,15 +59,35 @@ function selectPreferredVoice(voices, targetLang) {
 }
 
 function localFallbackCommand(transcript, lang, activeTaluk) {
-  const lower = String(transcript || '').toLowerCase();
+  const raw = String(transcript || '').trim();
+  const lower = raw.toLowerCase();
   const isKn = lang === 'kn';
-  if (/mandi|apmc|rate|price|bele|ಬೆಲೆ|ಮಂಡಿ|ದರ/.test(lower)) {
+
+  if (!raw || raw.length < 2) {
+    return {
+      session_id: null,
+      transcript,
+      lang,
+      intent: 'unknown',
+      confidence: 0.25,
+      entities: { taluk: activeTaluk },
+      needs_confirmation: true,
+      target_route: null,
+      open_camera: false,
+      spoken_reply_kn: isKn
+        ? 'ಕ್ಷಮಿಸಿ, ಮಾತು ಅರ್ಥವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಉದಾಹರಣೆಯನ್ನು ಒತ್ತಿರಿ.'
+        : 'Could not recognize that command clearly. Try an example chip below.',
+      spoken_reply_en: 'Could not recognize that command clearly. Try one of the quick commands below.',
+    };
+  }
+
+  if (/mandi|apmc|rate|price|msp|market|bele|ಬೆಲೆ|ಮಂಡಿ|ದರ/.test(lower)) {
     return {
       session_id: null,
       transcript,
       lang,
       intent: 'check_apmc',
-      confidence: 0.85,
+      confidence: 0.88,
       entities: { taluk: activeTaluk, apmc_name: 'Gadag', target_route: '/app/market' },
       needs_confirmation: false,
       target_route: '/app/market',
@@ -76,7 +96,24 @@ function localFallbackCommand(transcript, lang, activeTaluk) {
       spoken_reply_en: 'Ready to open the Gadag APMC price ledger.',
     };
   }
-  if (/camera|leaf|disease|roga|ಕ್ಯಾಮೆರಾ|ಎಲೆ|ರೋಗ/.test(lower)) {
+  if (/organic|savayava|trichoderma|pseudomonas|neem|remedy|treatment|ಸಾವಯವ|ಔಷಧಿ|ಪರಿಹಾರ/.test(lower)) {
+    return {
+      session_id: null,
+      transcript,
+      lang,
+      intent: 'read_organic_remedy',
+      confidence: 0.88,
+      entities: { taluk: activeTaluk, target_route: '/app/disease' },
+      needs_confirmation: false,
+      target_route: '/app/disease',
+      open_camera: false,
+      spoken_reply_kn:
+        'ಟ್ರೈಕೋಡರ್ಮಾ ವಿರಿಡೆ 5 ಗ್ರಾಂ ಪ್ರತಿ ಲೀಟರ್ ನೀರಿಗೆ ಬೆರೆಸಿ ಬೇರನ್ನು ನೆನೆಸಿ.',
+      spoken_reply_en:
+        'Drench healthy root rows with 5 grams per litre Trichoderma viride.',
+    };
+  }
+  if (/camera|leaf|disease|wilt|blight|rust|pod borer|roga|ಕ್ಯಾಮೆರಾ|ಎಲೆ|ರೋಗ|ಬಾಡು|ಹಳದಿ/.test(lower)) {
     return {
       session_id: null,
       transcript,
@@ -91,24 +128,37 @@ function localFallbackCommand(transcript, lang, activeTaluk) {
       spoken_reply_en: 'Tap Yes to open leaf disease camera screening.',
     };
   }
-  if (/organic|savayava|trichoderma|ಸಾವಯವ|ಔಷಧಿ/.test(lower)) {
+  if (/weather|rain|rainfall|temperature|temp|forecast|humidity|wind|climate|ಹವಾಮಾನ|ಮಳೆ|ಬಿಸಿಲು|ತಾಪಮಾನ/.test(lower)) {
     return {
       session_id: null,
       transcript,
       lang,
-      intent: 'read_organic_remedy',
-      confidence: 0.86,
-      entities: { taluk: activeTaluk, target_route: '/app/disease' },
+      intent: 'check_weather',
+      confidence: 0.9,
+      entities: { taluk: activeTaluk, target_route: '/app/overview' },
       needs_confirmation: false,
-      target_route: '/app/disease',
+      target_route: '/app/overview',
       open_camera: false,
-      spoken_reply_kn:
-        'ಟ್ರೈಕೋಡರ್ಮಾ ವಿರಿಡೆ 5 ಗ್ರಾಂ ಪ್ರತಿ ಲೀಟರ್ ನೀರಿಗೆ ಬೆರೆಸಿ ಬೇರನ್ನು ನೆನೆಸಿ.',
-      spoken_reply_en:
-        'Drench healthy root rows with 5 grams per litre Trichoderma viride.',
+      spoken_reply_kn: 'ತಾಲೂಕಿನ ಹವಾಮಾನ ಮತ್ತು ತೇವಾಂಶ ಅವಲೋಕನ ಪುಟವನ್ನು ತೆರೆಯಲು ಸಿದ್ಧವಾಗಿದೆ.',
+      spoken_reply_en: 'Live weather and moisture overview is ready to open.',
     };
   }
-  if (/advisory|advice|soil|ph|salaha|ಸಲಹೆ|ಮಣ್ಣು/.test(lower)) {
+  if (/log field|log note|field log|field logs|my logs|open logs|history|baredu|ದಾಖಲೆ|ಬರೆದುಕೊಳ್ಳಿ/.test(lower)) {
+    return {
+      session_id: null,
+      transcript,
+      lang,
+      intent: 'log_field_note',
+      confidence: 0.87,
+      entities: { taluk: activeTaluk, target_route: '/app/logs' },
+      needs_confirmation: false,
+      target_route: '/app/logs',
+      open_camera: false,
+      spoken_reply_kn: 'ಕ್ಷೇತ್ರ ದಾಖಲೆಗಳ ಪುಟವನ್ನು ತೆರೆಯಲು ಸಿದ್ಧವಾಗಿದೆ.',
+      spoken_reply_en: 'Ready to open Field Feedback Logs.',
+    };
+  }
+  if (/advisory|advice|soil|ph|moisture|irrigation|sowing|gypsum|zinc|salaha|ಸಲಹೆ|ಮಣ್ಣು|ಬಿತ್ತನೆ/.test(lower)) {
     return {
       session_id: null,
       transcript,
@@ -123,20 +173,35 @@ function localFallbackCommand(transcript, lang, activeTaluk) {
       spoken_reply_en: 'Ready to inspect your Gadag plot agronomic advisory.',
     };
   }
+  if (/overview|dashboard|home|summary|district|ಮುಖಪುಟ|ಅವಲೋಕನ|ಜಿಲ್ಲೆ/.test(lower)) {
+    return {
+      session_id: null,
+      transcript,
+      lang,
+      intent: 'open_overview',
+      confidence: 0.86,
+      entities: { taluk: activeTaluk, target_route: '/app/overview' },
+      needs_confirmation: false,
+      target_route: '/app/overview',
+      open_camera: false,
+      spoken_reply_kn: 'ಜಿಲ್ಲಾ ಅವಲೋಕನ ಪುಟವನ್ನು ತೆರೆಯಲು ಸಿದ್ಧವಾಗಿದೆ.',
+      spoken_reply_en: 'Ready to open District Overview.',
+    };
+  }
+
+  const assistantRoute = `/app/assistant?q=${encodeURIComponent(raw)}`;
   return {
     session_id: null,
-    transcript,
+    transcript: raw,
     lang,
-    intent: 'unknown',
-    confidence: 0.4,
-    entities: { taluk: activeTaluk },
-    needs_confirmation: true,
-    target_route: null,
+    intent: 'ask_assistant',
+    confidence: 0.75,
+    entities: { taluk: activeTaluk, target_route: assistantRoute },
+    needs_confirmation: false,
+    target_route: assistantRoute,
     open_camera: false,
-    spoken_reply_kn: isKn
-      ? 'ಕ್ಷಮಿಸಿ, ಮಾತು ಅರ್ಥವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗಿನ ಉದಾಹರಣೆಯನ್ನು ಒತ್ತಿರಿ.'
-      : 'Could not recognize that command clearly. Try an example chip below.',
-    spoken_reply_en: 'Could not recognize that command clearly. Try one of the quick commands below.',
+    spoken_reply_kn: `ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಕಡಲೆ ಕೇಂದ್ರ ಸಹಾಯಕವನ್ನು ತೆರೆಯಲು ಸಿದ್ಧವಾಗಿದೆ: ${raw}`,
+    spoken_reply_en: `Ready to ask KadaleKendra Assistant: ${raw}`,
   };
 }
 

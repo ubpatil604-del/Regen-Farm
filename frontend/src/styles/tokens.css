@@ -7,17 +7,27 @@
    ========================================================================== */
 
 :root {
-  --bg-canvas: #FFFFFF;
-  --bg-subtle: #F7F8FA;
-  --border-hairline: #E2E5EA;
+  --forest-green: #14583D;
+  --primary-green: #1B754F;
+  --primary-green-hover: #14583D;
+  --leaf-green: #65A765;
+  --soft-mint: #EAF5EC;
+  --warm-cream: #FFF9E8;
+  --harvest-yellow: #E9AB3C;
+  --earth-brown: #93643F;
 
-  --ink-primary: #111827;
-  --ink-secondary: #4B5563;
-  --ink-muted: #6B7280;
+  --bg-canvas: #F7F9F5;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F0F5F0;
+  --border-hairline: #DCE5DC;
 
-  --accent-green: #14532D;
-  --accent-green-hover: #0F3F22;
-  --accent-green-tint: #F0FDF4;
+  --ink-primary: #17291F;
+  --ink-secondary: #52645A;
+  --ink-muted: #6A7D72;
+
+  --accent-green: #1B754F;
+  --accent-green-hover: #14583D;
+  --accent-green-tint: #EAF5EC;
 
   --alert-red: #B91C1C;
   --alert-red-bg: #FEF2F2;
@@ -27,13 +37,19 @@
 
   --series-blue: #1D4ED8;
 
-  --font-sans: 'IBM Plex Sans', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
-  --font-kn: 'Noto Sans Kannada', 'IBM Plex Sans', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+  --font-kn: 'Noto Sans Kannada', 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --sidebar-width: 240px;
-  --topbar-height: 52px;
-  --transition-fast: 150ms ease-out;
+  --sidebar-width: 248px;
+  --topbar-height: 60px;
+  --bottom-nav-height: 68px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-soft: 0 2px 10px rgba(29, 48, 38, 0.05);
+  --shadow-sheet: 0 -8px 30px rgba(29, 48, 38, 0.14);
+  --transition-fast: 160ms ease-out;
 }
 
 *,

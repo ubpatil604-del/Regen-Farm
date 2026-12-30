@@ -1,0 +1,47 @@
+{
+  "version": "1.0.0",
+  "last_reviewed": "2026-12-31",
+  "system": "Rainfed & Residual Moisture Bengal Gram",
+  "agro_climatic_zone": "Karnataka Northern Dry Zone (Zone 3) — Gadag District",
+  "rules": [
+    {
+      "id": "rainfed_npk_gadag",
+      "parameter_name": "Rainfed Basal N:P2O5:K2O Recommendation",
+      "n_kg_ha_min": 10.0,
+      "n_kg_ha_max": 12.5,
+      "p2o5_kg_ha_min": 25.0,
+      "p2o5_kg_ha_max": 25.0,
+      "k2o_kg_ha_min": 0.0,
+      "k2o_kg_ha_max": 12.5,
+      "unit": "kg/ha (N : P2O5 : K2O)",
+      "lab_method": "Soil-test adjusted basal band placement",
+      "crop_applicability": "Rainfed Bengal Gram (JG-11, JAKI-9218, Super Annigeri-1)",
+      "geographic_applicability": "Gadag District (Zone 3), Karnataka",
+      "irrigation_conditions": "Rainfed / Residual Monsoon Moisture",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf (UAS Dharwad / ARS Konnur Package of Practices)",
+      "source_page": 4,
+      "publication_date": "2026-01-01",
+      "verification_status": "Verified",
+      "version": "1.0.0",
+      "review_date": "2026-12-31",
+      "notes": "K2O is 0 kg/ha when soil K is High (>280 kg/ha). Starter N reduced if previous crop was a legume or FYM was applied."
+    },
+    {
+      "id": "rainfed_zn_gadag",
+      "parameter_name": "Rainfed Basal Zinc Sulphate (ZnSO4)",
+      "min_value": 15.0,
+      "max_value": 25.0,
+      "unit": "kg/ha ZnSO4",
+      "lab_method": "Triggered when DTPA-Zn < 0.6 ppm",
+      "crop_applicability": "Rainfed Bengal Gram",
+      "geographic_applicability": "Gadag District (Zone 3)",
+      "irrigation_conditions": "Rainfed / Residual Monsoon Moisture",
+      "source_document": "bengalgram_soil_parameters_gadag.pdf",
+      "source_page": 4,
+      "publication_date": "2026-01-01",
+      "verification_status": "Verified",
+      "version": "1.0.0",
+      "review_date": "2026-12-31"
+    }
+  ]
+}

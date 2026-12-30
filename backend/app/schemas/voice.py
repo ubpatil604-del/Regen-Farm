@@ -21,6 +21,9 @@ VoiceIntent = Literal[
     "open_disease_camera",
     "read_organic_remedy",
     "log_field_note",
+    "check_weather",
+    "open_overview",
+    "ask_assistant",
     "unknown",
 ]
 

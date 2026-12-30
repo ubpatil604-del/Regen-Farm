@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "last_reviewed": "2026-12-31",
+  "sources": [
+    {
+      "id": "src_shc_dac",
+      "title": "Soil Health Card Scheme — Standard Soil Testing & Nutrient Rating Benchmarks",
+      "organization": "Department of Agriculture & Farmers Welfare (DA&FW), Government of India",
+      "url": "https://soilhealth.dac.gov.in/home",
+      "verification_status": "Verified",
+      "notes": "Authoritative Indian thresholds for N (280-560 kg/ha), P (10-25 kg/ha), K (110-280 kg/ha), OC (0.50-0.75%), pH, EC, S, Zn, Fe, Mn, Cu, B."
+    },
+    {
+      "id": "src_uasd_pop",
+      "title": "Package of Practices — Zone 3 (Northern Dry Zone) Chickpea / Bengal Gram",
+      "organization": "University of Agricultural Sciences (UAS), Dharwad & ARS Konnur / KVK Hulkoti",
+      "url": "https://uasd.edu/",
+      "verification_status": "Verified",
+      "notes": "Supports Gadag Zone 3 rainfed (10-12.5 : 25 : 0-12.5 kg/ha) and irrigated (25 : 50 : 25 kg/ha) N:P2O5:K2O rates, JG-11 / JAKI-9218 / Super Annigeri-1 varieties, and FeSO4 + ZnSO4 calcareous management."
+    },
+    {
+      "id": "src_usda_cssri",
+      "title": "Diagnosis and Improvement of Saline and Alkali Soils (USDA Handbook 60 / ICAR-CSSRI)",
+      "organization": "USDA Salinity Laboratory / ICAR-CSSRI Karnal",
+      "url": "https://cssri.res.in/",
+      "verification_status": "Verified",
+      "notes": "Authoritative classification of Saline (ECe > 4 dS/m, ESP < 15%, pH < 8.5), Sodic (ECe < 4 dS/m, ESP > 15%, pH > 8.5), and Saline-Sodic soils."
+    },
+    {
+      "id": "src_gadag_pdf",
+      "title": "Soil Characteristics & Bengal Gram Production Guide (Gadag District, Karnataka)",
+      "organization": "Project Candidate Knowledge Base (bengalgram_soil_parameters_gadag.pdf)",
+      "url": null,
+      "verification_status": "Reference Only",
+      "notes": "Candidate knowledge base extracted and cross-checked against SHC, UASD, and CSSRI standards; not treated as an official government endorsement."
+    }
+  ]
+}

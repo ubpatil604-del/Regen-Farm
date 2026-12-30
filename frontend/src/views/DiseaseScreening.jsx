@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Camera, ChevronDown, ChevronRight, Eye, EyeOff, RefreshCw, Upload } from 'lucide-react';
 import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
@@ -892,6 +893,18 @@ export function DiseaseScreening() {
                       {scanResult.disease_info.causal_agent}
                     </div>
                   )}
+
+                  <div style={{ marginTop: 8 }}>
+                    <Link
+                      to={`/app/help-desk?source=disease&summary=${encodeURIComponent(
+                        `Preliminary AI Screening: ${scanResult.predicted_class} (${(Number(scanResult.confidence) * 100).toFixed(0)}% confidence). Not yet expert-confirmed.`
+                      )}`}
+                      className="btn-secondary"
+                      style={{ minHeight: 40, padding: '6px 12px', fontSize: 13 }}
+                    >
+                      <span>{lang === 'kn' ? 'ಬೆಳೆ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ' : 'Consult Crop Expert (KVK Hulkoti)'}</span>
+                    </Link>
+                  </div>
 
                   {/* Pixel Tissue Breakdown Bars */}
                   <div className="tissue-bars" aria-label={t('disease.tissueTitle')}>

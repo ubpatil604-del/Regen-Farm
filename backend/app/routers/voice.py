@@ -123,6 +123,18 @@ def _enrich_reply_with_live_data(
                 "Follow Trichoderma biopriming and row-spacing guidance."
             )
 
+    elif intent in ("check_weather", "open_overview") and taluk_info:
+        ph_val = float(taluk_info.default_ph)
+        moist = float(taluk_info.avg_moisture_index)
+        spoken_kn = (
+            f"{taluk_kn} ತಾಲೂಕಿನ ಹವಾಮಾನ ಮತ್ತು ತೇವಾಂಶ ಅವಲೋಕನ ಸಿದ್ಧವಾಗಿದೆ. "
+            f"ಮಣ್ಣಿನ ಪಿಹೆಚ್ {ph_val:.1f} ಮತ್ತು ತೇವಾಂಶ ಸೂಚ್ಯಂಕ {moist:.2f} ಇದೆ."
+        )
+        spoken_en = (
+            f"{taluk_en} taluk weather and district overview is ready. "
+            f"Current baseline shows soil pH {ph_val:.1f} and residual moisture index {moist:.2f}."
+        )
+
     return spoken_kn, spoken_en
 
 

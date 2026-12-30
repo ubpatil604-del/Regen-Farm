@@ -1,0 +1,876 @@
+/* ==========================================================================
+   KadaleKendra — Farmer-First Native Mobile & Desktop Redesign Styles
+   Palette:
+   - Primary Green: #176B45
+   - Leaf Green:    #438A52
+   - Soft Mint:     #EAF5E9
+   - Warm Cream:    #FFF8E7
+   - Background:    #F8FAF6
+   - Harvest Yellow:#F2B84B
+   - Text:          #1D3026
+   ========================================================================== */
+
+/* Base refinements */
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+.workbench-shell {
+  background-color: var(--bg-canvas);
+}
+
+.workbench-content {
+  padding: 16px 16px 32px;
+  max-width: 1180px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .workbench-content {
+    padding: 20px 24px 36px;
+  }
+}
+
+/* Minimum 48px accessible touch targets for farmer usability */
+.btn-primary,
+.btn-secondary,
+.kk-btn-primary,
+.kk-btn-secondary {
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform 100ms ease-out;
+}
+
+.btn-primary,
+.kk-btn-primary {
+  background-color: var(--primary-green);
+  color: #FFFFFF;
+  border: 1px solid var(--primary-green);
+}
+
+.btn-primary:hover:not(:disabled),
+.kk-btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-green-hover);
+}
+
+.btn-primary:active:not(:disabled),
+.kk-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-secondary,
+.kk-btn-secondary {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-hairline);
+}
+
+.btn-secondary:hover:not(:disabled),
+.kk-btn-secondary:hover:not(:disabled) {
+  background-color: var(--soft-mint);
+  border-color: var(--leaf-green);
+}
+
+.form-control,
+.topbar-select {
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-size: 14.5px;
+  padding: 10px 12px;
+}
+
+.form-control:focus,
+.topbar-select:focus {
+  outline: 2px solid var(--primary-green);
+  outline-offset: 1px;
+  border-color: var(--primary-green);
+}
+
+/* Section cards */
+.section-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.section-card-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+}
+
+.section-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin: 0;
+}
+
+.section-card-sub {
+  font-size: 13px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Sidebar (Desktop >= 960px) & TopBar
+   ========================================================================== */
+.workbench-sidebar {
+  background-color: var(--bg-surface);
+  border-right: 1px solid var(--border-hairline);
+}
+
+.sidebar-nav-link {
+  min-height: 46px;
+  border-radius: 10px;
+  margin: 2px 8px;
+  padding: 8px 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.sidebar-nav-link.is-active {
+  background-color: var(--soft-mint);
+  color: var(--primary-green);
+  font-weight: 700;
+}
+
+.workbench-topbar {
+  min-height: var(--topbar-height);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.topbar-greeting-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.topbar-greeting-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-taluk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--soft-mint);
+  color: var(--primary-green);
+  border: 1px solid #CBE3CA;
+  border-radius: 10px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.topbar-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+
+.topbar-icon-btn:hover {
+  background-color: var(--soft-mint);
+  border-color: var(--leaf-green);
+}
+
+.topbar-alert-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--alert-red);
+  border: 1.5px solid #FFFFFF;
+}
+
+.topbar-lang-pill {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--warm-cream);
+  color: var(--ink-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   Native Mobile Bottom Navigation (Home | My Farm | Scan FAB | Market | More)
+   ========================================================================== */
+.kk-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  .workbench-sidebar {
+    display: none;
+  }
+
+  .workbench-sidebar.is-open {
+    display: flex;
+  }
+
+  .workbench-main {
+    margin-left: 0 !important;
+    padding-bottom: calc(var(--bottom-nav-height) + 18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .workbench-shell.workbench-has-voice .workbench-content {
+    padding-bottom: 84px;
+  }
+
+  .kk-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: 1fr 1fr 78px 1fr 1fr;
+    align-items: end;
+    height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background-color: #FFFFFF;
+    border-top: 1px solid var(--border-hairline);
+    box-shadow: 0 -4px 18px rgba(29, 48, 38, 0.08);
+  }
+
+  .kk-nav-item {
+    min-height: 50px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    text-decoration: none;
+    color: var(--ink-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    padding: 4px 2px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+
+  .kk-nav-item.is-active {
+    color: var(--primary-green);
+  }
+
+  .kk-nav-icon-pill {
+    width: 44px;
+    height: 28px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color var(--transition-fast);
+  }
+
+  .kk-nav-item.is-active .kk-nav-icon-pill {
+    background-color: var(--soft-mint);
+    color: var(--primary-green);
+  }
+
+  .kk-nav-scan-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    text-decoration: none;
+    color: var(--primary-green);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding-bottom: 2px;
+  }
+
+  .kk-nav-scan-fab {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: var(--primary-green);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: -24px;
+    margin-bottom: 2px;
+    border: 4px solid var(--bg-canvas);
+    box-shadow: 0 6px 16px rgba(23, 107, 69, 0.34);
+    transition: transform 120ms ease-out, background-color var(--transition-fast);
+  }
+
+  .kk-nav-scan-wrap:active .kk-nav-scan-fab {
+    transform: scale(0.94);
+  }
+
+  .kk-nav-scan-wrap.is-active .kk-nav-scan-fab {
+    background-color: var(--leaf-green);
+  }
+}
+
+/* ==========================================================================
+   Rounded "More" Bottom Sheet (Inspired by Reference Image 2)
+   ========================================================================== */
+.kk-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(29, 48, 38, 0.48);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.kk-more-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background-color: #FFFFFF;
+  border-radius: 26px 26px 0 0;
+  padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  box-shadow: var(--shadow-sheet);
+  animation: kkSheetSlideUp 180ms ease-out;
+}
+
+@keyframes kkSheetSlideUp {
+  from {
+    transform: translateY(36px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.kk-sheet-handle {
+  width: 42px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: #CFD8CF;
+  margin: 0 auto 12px;
+}
+
+.kk-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.kk-sheet-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.kk-sheet-close {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.kk-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 360px) {
+  .kk-sheet-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.kk-sheet-tile {
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  text-decoration: none;
+  color: var(--ink-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.kk-sheet-tile:hover,
+.kk-sheet-tile:active {
+  background-color: var(--soft-mint);
+  border-color: var(--leaf-green);
+}
+
+.kk-sheet-controls {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kk-sheet-control-row {
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background-color: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kk-sheet-control-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Home Dashboard: Weather Panel, Agricultural Banner & 3-Col Quick Grid
+   ========================================================================== */
+.kk-home-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kk-weather-panel {
+  background-color: var(--warm-cream);
+  border: 1px solid #EAD9AF;
+  border-radius: 18px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kk-weather-top {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .kk-weather-top {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.kk-weather-loc {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin: 0;
+}
+
+.kk-weather-date {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.kk-weather-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.kk-weather-metric strong {
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.kk-weather-temp-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kk-weather-temp {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.kk-weather-alert-strip {
+  background-color: #FFFFFF;
+  border-left: 4px solid var(--harvest-yellow);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kk-weather-alert-strip.is-alert {
+  border-left-color: var(--alert-red);
+  background-color: var(--alert-red-bg);
+}
+
+/* Agricultural Banner Carousel */
+.kk-banner-card {
+  background-color: var(--primary-green);
+  color: #FFFFFF;
+  border-radius: 20px;
+  padding: 18px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+}
+
+@media (max-width: 520px) {
+  .kk-banner-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kk-banner-eyebrow {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--warm-cream);
+  margin-bottom: 4px;
+}
+
+.kk-banner-title {
+  margin: 0 0 6px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #FFFFFF;
+}
+
+.kk-banner-desc {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #EAF5E9;
+}
+
+.kk-banner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kk-banner-cta {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background-color: var(--harvest-yellow);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kk-banner-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kk-banner-dot-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.kk-banner-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.42);
+  transition: width var(--transition-fast), background-color var(--transition-fast);
+}
+
+.kk-banner-dot-btn.is-active .kk-banner-dot {
+  width: 20px;
+  background-color: var(--harvest-yellow);
+}
+
+.kk-banner-art {
+  background-color: rgba(255, 248, 231, 0.14);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Quick Access Grid (3-col mobile, 2-col <= 360px, adaptive desktop) */
+.kk-section-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.kk-section-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.kk-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 359px) {
+  .kk-quick-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .kk-quick-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+}
+
+.kk-quick-tile {
+  min-height: 112px;
+  background-color: var(--warm-cream);
+  border: 1px solid #EDE0BD;
+  border-radius: 16px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ink-primary);
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(29, 48, 38, 0.04);
+  transition: transform 100ms ease-out, border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.kk-quick-tile:hover {
+  background-color: var(--soft-mint);
+  border-color: var(--leaf-green);
+}
+
+.kk-quick-tile:active {
+  transform: scale(0.97);
+}
+
+.kk-quick-tile-label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Profile & Settings Modal / View
+   ========================================================================== */
+.kk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  background-color: rgba(29, 48, 38, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.kk-modal-card {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  border: 1px solid var(--border-hairline);
+  padding: 20px;
+  box-shadow: 0 12px 36px rgba(29, 48, 38, 0.18);
+}
+
+
+/* ==========================================================================
+   Consistent Redesign Across All Existing Screens (Auth, Advisory, Scan, Market, Logs)
+   ========================================================================== */
+.primary-btn,
+.auth-submit-btn {
+  min-height: 48px !important;
+  border-radius: 12px !important;
+  background-color: var(--primary-green) !important;
+  border-color: var(--primary-green) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  font-size: 14.5px !important;
+}
+
+.primary-btn:hover:not(:disabled),
+.auth-submit-btn:hover:not(:disabled) {
+  background-color: var(--primary-green-hover) !important;
+}
+
+.secondary-btn,
+.ghost-btn,
+.weather-refresh-btn {
+  min-height: 44px;
+  border-radius: 10px !important;
+  border-color: var(--border-hairline) !important;
+  background-color: var(--bg-surface) !important;
+  color: var(--ink-primary) !important;
+  font-weight: 600 !important;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  min-height: 48px;
+  border-radius: 10px !important;
+  border-color: var(--border-hairline) !important;
+  background-color: var(--bg-surface) !important;
+  color: var(--ink-primary) !important;
+  font-size: 14.5px !important;
+}
+
+.kpi-strip {
+  border-radius: 16px !important;
+  border: 1px solid var(--border-hairline) !important;
+  background-color: var(--bg-surface) !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+
+.kpi-cell {
+  background-color: var(--bg-surface);
+}
+
+.auth-gate-shell {
+  background-color: var(--bg-canvas) !important;
+  min-height: 100vh;
+}
+
+.auth-card {
+  border-radius: 20px !important;
+  border: 1px solid var(--border-hairline) !important;
+  box-shadow: var(--shadow-soft) !important;
+  overflow: hidden;
+}
+
+.auth-card-header {
+  background-color: var(--warm-cream) !important;
+  border-bottom: 1px solid #EAD9AF !important;
+}
+
+.alert-banner {
+  border-radius: 12px !important;
+}
+
+.segmented-control {
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+.segmented-btn {
+  min-height: 38px;
+}
+
+.segmented-btn.is-active {
+  background-color: var(--primary-green) !important;
+  color: #FFFFFF !important;
+}
