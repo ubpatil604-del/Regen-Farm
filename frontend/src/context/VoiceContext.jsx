@@ -646,7 +646,10 @@ export function VoiceProvider({ children }) {
             }
             setIsListening(true);
             resetSilenceTimer();
-            startAudioMeter();
+            // Do NOT call getUserMedia (startAudioMeter) while Web Speech API is active:
+            // on Android, opening getUserMedia locks the hardware mic and causes Google Speech
+            // Recognition to fail with "cannot record now as Chrome is recording".
+            setAudioLevel(0.35);
           };
 
           recognition.onresult = (event) => {
