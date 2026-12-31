@@ -56,23 +56,23 @@
 
 .voice-bubble-popover {
   position: absolute;
-  width: min(360px, calc(100vw - 32px));
-  background-color: #faf9f6;
-  border: 1px solid #e4e2da;
-  border-radius: 8px;
-  padding: 12px 14px;
-  box-shadow: 0 12px 32px rgba(20, 30, 22, 0.18);
+  width: min(352px, calc(100vw - 24px));
+  background-color: #ffffff;
+  border: 1px solid #cbe3ca;
+  border-radius: 24px;
+  padding: 14px 16px;
+  box-shadow: 0 18px 42px rgba(23, 107, 69, 0.22);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .voice-bubble-popover.is-open-above {
-  bottom: 66px;
+  bottom: 68px;
 }
 
 .voice-bubble-popover.is-open-below {
-  top: 66px;
+  top: 68px;
 }
 
 .voice-bubble-popover.is-align-right {
@@ -88,41 +88,166 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #e4e2da;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eaf0e8;
 }
 
 .voice-bubble-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: #174d32;
-  font-size: 12.5px;
-  font-weight: 700;
+  gap: 9px;
+  min-width: 0;
+}
+
+.voice-avatar-mini {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: #eaf5e9;
+  border: 1.5px solid #cbe3ca;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.voice-bubble-title {
+  color: #176b45;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.voice-bubble-sub {
+  font-size: 11px;
+  color: #52645a;
+  font-weight: 600;
 }
 
 .voice-bubble-header-actions {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .voice-bubble-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 4px;
-  border: 1px solid #e4e2da;
-  background-color: #ffffff;
-  color: #141e16;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #dce7db;
+  background-color: #f8faf6;
+  color: #1d3026;
   cursor: pointer;
 }
 
 .voice-bubble-close:hover {
-  border-color: #b43228;
-  color: #b43228;
+  border-color: #b42318;
+  color: #b42318;
+  background-color: #fdecec;
+}
+
+/* Centered Tactile Mic Orb Stage */
+.voice-orb-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 10px 10px;
+  background-color: #f8faf6;
+  border: 1px solid #e3ece1;
+  border-radius: 18px;
+}
+
+.voice-orb-btn {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: none;
+  background-color: #176b45;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(23, 107, 69, 0.3);
+  transition: transform 140ms ease, background-color 140ms ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.voice-orb-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+  background-color: #125637;
+}
+
+.voice-orb-btn.is-listening {
+  background-color: #b42318;
+  box-shadow: 0 8px 24px rgba(180, 35, 24, 0.36);
+}
+
+.voice-orb-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 3px solid rgba(180, 35, 24, 0.45);
+  animation: voiceOrbRipple 1.2s ease-out infinite;
+}
+
+@keyframes voiceOrbRipple {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+.voice-orb-label {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #1d3026;
+}
+
+.voice-wave-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+}
+
+.voice-wave-bars span {
+  width: 5px;
+  border-radius: 999px;
+  background-color: #b42318;
+  transition: height 90ms ease;
+}
+
+.voice-interim-pill {
+  background-color: #fff8e7;
+  border: 1px solid #eadab0;
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1d3026;
+}
+
+.voice-popover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #eaf0e8;
 }
 
 .voice-bubble-controls {
@@ -174,22 +299,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 12px;
-  background-color: #ffffff;
-  border: 1px solid #e4e2da;
-  border-radius: 3px;
-  color: #141e16;
+  min-height: 32px;
+  padding: 0 11px;
+  background-color: #f8faf6;
+  border: 1px solid #cbe3ca;
+  border-radius: 999px;
+  color: #52645a;
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .voice-tap-toggle.is-active {
-  border-color: #174d32;
-  color: #174d32;
-  background-color: #f0fdf4;
+  border-color: #176b45;
+  color: #176b45;
+  background-color: #eaf5e9;
 }
 
 .voice-status-box {
@@ -304,31 +430,34 @@
   color: #b43228;
 }
 
-/* Noisy-field spoken example chips */
+/* Rounded Voice Example Command Pills */
 .voice-chips-row {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  margin-top: 6px;
 }
 
 .voice-example-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-height: 36px;
-  padding: 4px 10px;
-  background-color: #faf9f6;
-  border: 1px solid #e4e2da;
-  border-radius: 2px;
-  color: #174d32;
+  padding: 5px 11px;
+  background-color: #f8faf6;
+  border: 1px solid #d9e6d8;
+  border-radius: 999px;
+  color: #176b45;
   font-family: inherit;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .voice-example-chip:hover {
-  border-color: #174d32;
-  background-color: #ffffff;
+  border-color: #176b45;
+  background-color: #eaf5e9;
 }
 
 /* Mic Permission GOV.UK Amber Left-Border Notice */

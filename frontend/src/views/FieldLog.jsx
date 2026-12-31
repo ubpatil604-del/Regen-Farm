@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Mic } from 'lucide-react';
+import {
+  CheckCircle2,
+  ClipboardList,
+  Download,
+  Mic,
+  PlusCircle,
+  TrendingUp,
+  XCircle,
+} from 'lucide-react';
 import {
   createFieldLog,
   downloadFieldLogsCsv,
@@ -27,6 +35,10 @@ function getAdherenceDisplay(row) {
   return row.advisory_followed ? 'yes' : 'no';
 }
 
+function cleanNote(raw) {
+  return String(raw || '').replace(PARTIAL_MARKER, '').trim();
+}
+
 function formatLogDate(raw) {
   if (!raw) return '—';
   const d = new Date(raw);
@@ -41,11 +53,13 @@ function formatLogDate(raw) {
 export function FieldLog() {
   const { startListening, openDictationConfirmation, isListening } = useVoice();
   const { lang, taluksList, selectedTalukRecord, translateDynamicTexts, t } = useApp();
+  const isKn = lang === 'kn';
 
+  const [mobileTab, setMobileTab] = useState('records'); // 'records' | 'add'
   const [form, setForm] = useState({
     taluk_id: selectedTalukRecord.id,
     variety: 'JG-11',
-    followed_choice: 'yes', // 'yes' | 'partially' | 'no'
+    followed_choice: 'yes',
     observed_outcome: '',
     yield_qtl_per_acre: '',
     notes: '',
@@ -101,8 +115,9 @@ export function FieldLog() {
     const indexMap = pending.map((row) => {
       const outcomeIdx = toTranslate.length;
       toTranslate.push(String(row.observed_outcome || ''));
-      const notesIdx = row.notes ? toTranslate.length : null;
-      if (row.notes) toTranslate.push(String(row.notes));
+      const cNote = cleanNote(row.notes);
+      const notesIdx = cNote ? toTranslate.length : null;
+      if (cNote) toTranslate.push(cNote);
       return { id: row.id, outcomeIdx, notesIdx };
     });
 
@@ -127,20 +142,25 @@ export function FieldLog() {
 
   const summary = useMemo(() => {
     const total = logs.length;
-    const yields = logs
-      .map((r) => r.yield_qtl_per_acre)
-      .filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)))
-      .map(Number);
+    const yieldRows = logs.filter(
+      (r) => r.yield_qtl_per_acre !== null && r.yield_qtl_per_acre !== undefined && Number.isFinite(Number(r.yield_qtl_per_acre))
+    );
     const avgYield =
-      yields.length > 0
-        ? (yields.reduce((s, v) => s + v, 0) / yields.length).toFixed(2)
-        : '—';
+      yieldRows.length > 0
+        ? (
+            yieldRows.reduce((s, r) => s + Number(r.yield_qtl_per_acre), 0) /
+            yieldRows.length
+          ).toFixed(2)
+        : null;
+    const maxYield =
+      yieldRows.length > 0
+        ? Math.max(...yieldRows.map((r) => Number(r.yield_qtl_per_acre)), 1)
+        : 1;
 
     const followedCount = logs.filter((r) => Boolean(r.advisory_followed)).length;
-    const adoptionPct =
-      total > 0 ? `${Math.round((followedCount / total) * 100)}%` : '—';
+    const adoptionNum = total > 0 ? Math.round((followedCount / total) * 100) : 0;
 
-    return { total, avgYield, adoptionPct };
+    return { total, avgYield, maxYield, adoptionNum, yieldRows };
   }, [logs]);
 
   function validateForm() {
@@ -195,6 +215,7 @@ export function FieldLog() {
         yield_qtl_per_acre: '',
         notes: '',
       }));
+      setMobileTab('records');
     } catch (err) {
       setSubmitError(err?.message || 'Could not save field feedback log.');
     } finally {
@@ -217,137 +238,203 @@ export function FieldLog() {
   const talukNameById = (id) => {
     const found = taluksList.find((item) => item.id === id);
     if (!found) return id;
-    return lang === 'kn' ? found.name_kn : found.name_en;
+    return isKn ? found.name_kn : found.name_en;
   };
 
   return (
     <div className="view-stack">
+      {/* Compact Hero */}
       <section className="kk-banner-card">
         <div>
           <span className="kk-banner-eyebrow">
             {`${talukNameById(selectedTalukRecord.id)} · ${summary.total} ${t('commonUnits.rowsSuffix')}`}
           </span>
-          <h2 className="kk-banner-title">{t('logs.title')}</h2>
-          <p className="kk-banner-desc">{t('logs.subtitle')}</p>
+          <h2 className="kk-banner-title">{isKn ? 'ಹೊಲದ ದಾಖಲೆಗಳು' : 'Field Records'}</h2>
+          <p className="kk-banner-desc">
+            {isKn
+              ? 'ಬೆಳೆ ಫಲಿತಾಂಶ ಮತ್ತು ಇಳುವರಿಯನ್ನು ಸರಳವಾಗಿ ದಾಖಲಿಸಿ ಹೋಲಿಸಿ.'
+              : 'Track what worked in your field & compare yields visually.'}
+          </p>
         </div>
         <div className="kk-banner-art">
-          <FieldRecordIllustration size={86} />
+          <FieldRecordIllustration size={78} />
         </div>
       </section>
 
-      {/* Summary Averages Strip */}
-      <section className="logs-summary-strip" aria-label="Field Logs Summary">
-        <div className="realization-cell">
-          <div className="receipt-label">{t('logs.kpiTotal')}</div>
-          <div className="receipt-val mono-num">{summary.total}</div>
+      {/* Instant Visual KPI Strip */}
+      <section className="fl-kpi-strip" aria-label="Field Logs Summary">
+        <div className="fl-kpi-card">
+          <span className="fl-kpi-label">{isKn ? 'ಒಟ್ಟು ದಾಖಲೆಗಳು' : 'Total Logs'}</span>
+          <strong className="fl-kpi-val mono-num">{summary.total}</strong>
         </div>
-        <div className="realization-cell">
-          <div className="receipt-label">{t('logs.kpiAvgYield')}</div>
-          <div className="receipt-val mono-num">
-            {summary.avgYield} {summary.avgYield !== '—' ? t('commonUnits.qtlPerAcre') : ''}
+
+        <div className="fl-kpi-card">
+          <span className="fl-kpi-label">{isKn ? 'ಸರಾಸರಿ ಇಳುವರಿ' : 'Avg Yield'}</span>
+          <strong className="fl-kpi-val mono-num">
+            {summary.avgYield ? `${summary.avgYield}` : '—'}
+            {summary.avgYield && <small> qtl/ac</small>}
+          </strong>
+        </div>
+
+        <div className="fl-kpi-card fl-kpi-card--bar">
+          <div className="fl-kpi-bar-head">
+            <span className="fl-kpi-label">{isKn ? 'ಸಲಹೆ ಪಾಲನೆ' : 'Followed'}</span>
+            <strong className="mono-num" style={{ color: '#176B45', fontSize: 15 }}>
+              {summary.total > 0 ? `${summary.adoptionNum}%` : '—'}
+            </strong>
+          </div>
+          <div className="fl-progress-track">
+            <div
+              className="fl-progress-fill"
+              style={{ width: `${summary.total > 0 ? summary.adoptionNum : 0}%` }}
+            />
           </div>
         </div>
-        <div className="realization-cell">
-          <div className="receipt-label">{t('logs.kpiAdoption')}</div>
-          <div
-            className="receipt-val mono-num"
-            style={{ color: 'var(--accent-green)' }}
+      </section>
+
+      {/* Visual Yield Comparison Bar Chart (no spreadsheet needed!) */}
+      {summary.yieldRows.length > 0 && (
+        <section className="fl-card">
+          <div className="fl-card-head">
+            <strong className="fl-section-title">
+              <TrendingUp size={16} color="#176B45" />
+              <span>{isKn ? 'ಇಳುವರಿ ಹೋಲಿಕೆ (ಕ್ವಿಂ/ಎಕರೆ)' : 'Yield Comparison (qtl/acre)'}</span>
+            </strong>
+          </div>
+          <div className="fl-bars-list">
+            {[...summary.yieldRows]
+              .sort((a, b) => Number(b.yield_qtl_per_acre) - Number(a.yield_qtl_per_acre))
+              .slice(0, 5)
+              .map((row) => {
+                const y = Number(row.yield_qtl_per_acre);
+                const pct = Math.max(8, Math.min(100, (y / summary.maxYield) * 100));
+                const followed = Boolean(row.advisory_followed);
+                return (
+                  <div key={row.id} className="fl-bar-row">
+                    <div className="fl-bar-meta">
+                      <span>
+                        <strong>{talukNameById(row.taluk_id)}</strong> · {row.variety}
+                      </span>
+                      <strong className={`mono-num ${followed ? 'mk-pos' : 'mk-neg'}`}>
+                        {y.toFixed(2)} qtl/ac
+                      </strong>
+                    </div>
+                    <div className="fl-bar-track">
+                      <div
+                        className={`fl-bar-fill ${followed ? 'is-yes' : 'is-no'}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </section>
+      )}
+
+      {/* Mobile Tab Switcher */}
+      <div className="fl-mobile-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'records'}
+          className={`mk-tab ${mobileTab === 'records' ? 'is-active' : ''}`}
+          onClick={() => setMobileTab('records')}
+        >
+          <ClipboardList size={16} />
+          <span>{isKn ? `ದಾಖಲೆಗಳು (${logs.length})` : `Records (${logs.length})`}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'add'}
+          className={`mk-tab ${mobileTab === 'add' ? 'is-active' : ''}`}
+          onClick={() => setMobileTab('add')}
+        >
+          <PlusCircle size={16} />
+          <span>{isKn ? 'ಹೊಸ ದಾಖಲೆ' : 'Add Record'}</span>
+        </button>
+      </div>
+
+      {/* Responsive 2-Column Layout on Desktop (No table overflow!) */}
+      <div className="fl-main-grid">
+        {/* Left: Compact Add Log Form */}
+        <aside
+          className={`fl-card fl-form-panel ${mobileTab === 'add' ? 'is-mobile-show' : 'is-mobile-hide'}`}
+          aria-labelledby="log-form-heading"
+        >
+          <h3 id="log-form-heading" className="fl-section-title">
+            {isKn ? 'ಹೊಸ ಹೊಲದ ಅನುಭವ ಸೇರಿಸಿ' : 'Add Field Record'}
+          </h3>
+
+          <button
+            type="button"
+            className="fl-dictate-btn"
+            disabled={isListening}
+            onClick={() =>
+              startListening({
+                dictationHandler: (spokenText) => {
+                  setForm((prev) => ({ ...prev, observed_outcome: spokenText }));
+                  setFormErrors((prev) => ({ ...prev, observed_outcome: undefined }));
+                  openDictationConfirmation({
+                    transcript: spokenText,
+                    talukId: form.taluk_id,
+                    variety: form.variety,
+                    onLogSaved: (savedRow) => {
+                      setLogs((prev) => [savedRow, ...prev]);
+                      setForm((prev) => ({ ...prev, observed_outcome: '' }));
+                      setMobileTab('records');
+                    },
+                  });
+                },
+              })
+            }
           >
-            {summary.adoptionPct}
-          </div>
-        </div>
-      </section>
+            <Mic size={16} aria-hidden="true" />
+            <span>{isKn ? 'ಧ್ವನಿಯಲ್ಲಿ ದಾಖಲಿಸಿ' : 'Dictate Field Note'}</span>
+          </button>
 
-      <div className="logs-layout">
-        {/* Left Form: Outcome Submission (sticky on desktop) */}
-        <aside className="advisory-rail advisory-rail--sticky" aria-labelledby="log-form-heading">
-          <div className="section-card-header">
-            <h3 id="log-form-heading" className="section-card-title">
-              {t('logs.formTitle')}
-            </h3>
-          </div>
+          <form className="fl-form" onSubmit={handleSubmit} noValidate>
+            <div className="fl-row-2">
+              <div className="mk-field">
+                <label htmlFor="log-taluk">{t('logs.taluk')}</label>
+                <select
+                  id="log-taluk"
+                  className="form-control"
+                  value={form.taluk_id}
+                  onChange={(e) => {
+                    setTalukTouched(true);
+                    setForm((prev) => ({ ...prev, taluk_id: e.target.value }));
+                  }}
+                >
+                  {taluksList.map((taluk) => (
+                    <option key={taluk.id} value={taluk.id}>
+                      {isKn ? taluk.name_kn : taluk.name_en}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div style={{ padding: '12px 16px 0' }}>
-            <button
-              type="button"
-              className="dictate-note-btn"
-              disabled={isListening}
-              onClick={() =>
-                startListening({
-                  dictationHandler: (spokenText) => {
-                    setForm((prev) => ({ ...prev, observed_outcome: spokenText }));
-                    setFormErrors((prev) => ({ ...prev, observed_outcome: undefined }));
-                    openDictationConfirmation({
-                      transcript: spokenText,
-                      talukId: form.taluk_id,
-                      variety: form.variety,
-                      onLogSaved: (savedRow) => {
-                        setLogs((prev) => [savedRow, ...prev]);
-                        setForm((prev) => ({ ...prev, observed_outcome: '' }));
-                      },
-                    });
-                  },
-                })
-              }
-            >
-              <Mic size={16} strokeWidth={2} aria-hidden="true" />
-              <span>{t('voice.dictateFieldNoteBtn')}</span>
-            </button>
-            <div className="field-hint" style={{ marginTop: 4 }}>
-              {t('voice.dictateHint')}
-            </div>
-          </div>
-
-          <form className="advisory-form" onSubmit={handleSubmit} noValidate>
-            <div className="form-field">
-              <label htmlFor="log-taluk" className="form-label">
-                <span>{t('logs.taluk')}</span>
-              </label>
-              <select
-                id="log-taluk"
-                className="form-select"
-                value={form.taluk_id}
-                onChange={(e) => {
-                  setTalukTouched(true);
-                  setForm((prev) => ({ ...prev, taluk_id: e.target.value }));
-                }}
-              >
-                {taluksList.map((taluk) => (
-                  <option key={taluk.id} value={taluk.id}>
-                    {lang === 'kn' ? taluk.name_kn : taluk.name_en}
-                  </option>
-                ))}
-              </select>
+              <div className="mk-field">
+                <label htmlFor="log-variety">{t('logs.variety')}</label>
+                <select
+                  id="log-variety"
+                  className="form-control"
+                  value={form.variety}
+                  onChange={(e) => setForm((prev) => ({ ...prev, variety: e.target.value }))}
+                >
+                  {VARIETIES.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            <div className="form-field">
-              <label htmlFor="log-variety" className="form-label">
-                <span>{t('logs.variety')}</span>
-              </label>
-              <select
-                id="log-variety"
-                className="form-select"
-                value={form.variety}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, variety: e.target.value }))
-                }
-              >
-                {VARIETIES.map((v) => (
-                  <option key={v} value={v}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-field">
-              <span className="form-label">{t('logs.followed')}</span>
-              <div
-                className="segmented-control"
-                role="group"
-                aria-label={t('logs.followed')}
-                style={{ width: '100%' }}
-              >
+            <div className="mk-field">
+              <label>{t('logs.followed')}</label>
+              <div className="fl-seg">
                 {[
                   ['yes', t('logs.followedYes')],
                   ['partially', t('logs.followedPartially')],
@@ -356,14 +443,9 @@ export function FieldLog() {
                   <button
                     key={val}
                     type="button"
-                    style={{ flex: 1 }}
-                    className={`segmented-btn ${
-                      form.followed_choice === val ? 'is-active' : ''
-                    }`}
+                    className={`fl-seg-btn ${form.followed_choice === val ? 'is-active' : ''}`}
                     aria-pressed={form.followed_choice === val}
-                    onClick={() =>
-                      setForm((prev) => ({ ...prev, followed_choice: val }))
-                    }
+                    onClick={() => setForm((prev) => ({ ...prev, followed_choice: val }))}
                   >
                     {label}
                   </button>
@@ -371,24 +453,17 @@ export function FieldLog() {
               </div>
             </div>
 
-            <div className="form-field">
-              <label htmlFor="log-outcome" className="form-label">
-                <span>{t('logs.outcome')}</span>
-              </label>
+            <div className="mk-field">
+              <label htmlFor="log-outcome">{t('logs.outcome')}</label>
               <input
                 id="log-outcome"
                 type="text"
-                className={`form-input ${
-                  formErrors.observed_outcome ? 'form-input--error' : ''
-                }`}
+                className={`form-control ${formErrors.observed_outcome ? 'form-input--error' : ''}`}
                 placeholder={t('logs.outcomePlaceholder')}
                 value={form.observed_outcome}
                 onChange={(e) => {
                   setForm((prev) => ({ ...prev, observed_outcome: e.target.value }));
-                  setFormErrors((prev) => ({
-                    ...prev,
-                    observed_outcome: undefined,
-                  }));
+                  setFormErrors((prev) => ({ ...prev, observed_outcome: undefined }));
                 }}
               />
               {formErrors.observed_outcome && (
@@ -396,10 +471,8 @@ export function FieldLog() {
               )}
             </div>
 
-            <div className="form-field">
-              <label htmlFor="log-yield" className="form-label">
-                <span>{t('logs.yield')}</span>
-              </label>
+            <div className="mk-field">
+              <label htmlFor="log-yield">{t('logs.yield')}</label>
               <input
                 id="log-yield"
                 type="number"
@@ -407,200 +480,152 @@ export function FieldLog() {
                 min="0"
                 max="25"
                 placeholder="e.g. 6.40"
-                className={`form-input mono-num ${
-                  formErrors.yield_qtl_per_acre ? 'form-input--error' : ''
-                }`}
+                className={`form-control mono-num ${formErrors.yield_qtl_per_acre ? 'form-input--error' : ''}`}
                 value={form.yield_qtl_per_acre}
                 onChange={(e) => {
-                  setForm((prev) => ({
-                    ...prev,
-                    yield_qtl_per_acre: e.target.value,
-                  }));
-                  setFormErrors((prev) => ({
-                    ...prev,
-                    yield_qtl_per_acre: undefined,
-                  }));
+                  setForm((prev) => ({ ...prev, yield_qtl_per_acre: e.target.value }));
+                  setFormErrors((prev) => ({ ...prev, yield_qtl_per_acre: undefined }));
                 }}
               />
               {formErrors.yield_qtl_per_acre && (
-                <span className="field-error">
-                  {formErrors.yield_qtl_per_acre}
-                </span>
+                <span className="field-error">{formErrors.yield_qtl_per_acre}</span>
               )}
             </div>
 
-            <div className="form-field">
-              <label htmlFor="log-notes" className="form-label">
-                <span>{t('logs.notes')}</span>
-              </label>
+            <div className="mk-field">
+              <label htmlFor="log-notes">{t('logs.notes')}</label>
               <textarea
                 id="log-notes"
-                className="form-textarea"
+                rows={2}
+                className="form-control"
+                style={{ minHeight: 68, resize: 'vertical' }}
                 placeholder={t('logs.notesPlaceholder')}
                 value={form.notes}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, notes: e.target.value }))
-                }
+                onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
               />
             </div>
 
-            {submitError && (
-              <span className="field-error" role="alert">
-                {submitError}
-              </span>
-            )}
+            {submitError && <span className="field-error" role="alert">{submitError}</span>}
 
-            <button
-              type="submit"
-              className="primary-btn"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? t('logs.submittingBtn') : t('logs.submitBtn')}
+            <button type="submit" className="btn-primary" disabled={isSubmitting}>
+              {isSubmitting ? t('logs.submittingBtn') : isKn ? 'ದಾಖಲೆ ಉಳಿಸಿ' : 'Save Record'}
             </button>
           </form>
         </aside>
 
-        {/* Right Ledger Table + CSV Export */}
-        <section className="section-card" aria-labelledby="logs-ledger-heading">
-          <div className="section-card-header">
+        {/* Right: Clean Card-Based Journal Feed (ZERO horizontal scrollbar!) */}
+        <section
+          className={`fl-card fl-feed-panel ${mobileTab === 'records' ? 'is-mobile-show' : 'is-mobile-hide'}`}
+          aria-labelledby="logs-ledger-heading"
+        >
+          <div className="fl-feed-head">
             <div>
-              <h3 id="logs-ledger-heading" className="section-card-title">
-                {t('logs.ledgerTitle')}
+              <h3 id="logs-ledger-heading" className="fl-section-title">
+                {isKn ? 'ಇತ್ತೀಚಿನ ದಾಖಲೆಗಳು' : 'Field Journal'}
               </h3>
-              <div className="section-card-sub">
-                {logsLoading
-                  ? t('commonUnits.loadingRows')
-                  : `${logs.length} ${t('commonUnits.rowsSuffix')}`}
-              </div>
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="fl-feed-controls">
               <select
                 aria-label={t('logs.filterTaluk')}
-                className="topbar-select"
+                className="fl-filter-select"
                 value={filterTaluk}
                 onChange={(e) => setFilterTaluk(e.target.value)}
               >
                 <option value="">{t('logs.allTaluks')}</option>
                 {taluksList.map((taluk) => (
                   <option key={taluk.id} value={taluk.id}>
-                    {lang === 'kn' ? taluk.name_kn : taluk.name_en}
+                    {isKn ? taluk.name_kn : taluk.name_en}
                   </option>
                 ))}
               </select>
 
               <button
                 type="button"
-                className="secondary-btn"
+                className="fl-export-btn"
                 disabled={isExporting}
                 onClick={handleExportCsv}
               >
-                <Download size={13} aria-hidden="true" />
-                <span>
-                  {isExporting ? t('logs.exportingCsv') : t('logs.exportCsv')}
-                </span>
+                <Download size={14} aria-hidden="true" />
+                <span>{isExporting ? '...' : 'CSV'}</span>
               </button>
             </div>
           </div>
 
           {logsError && (
-            <div style={{ padding: '12px 16px' }}>
-              <AlertBanner
-                severity="warn"
-                title={t('alerts.logsErrorTitle')}
-                message={logsError}
-                actionLabel={t('alerts.retry')}
-                onAction={() => loadLogs(filterTaluk)}
-                dismissLabel={t('alerts.dismiss')}
-                onDismiss={() => setLogsError('')}
-              />
-            </div>
+            <AlertBanner
+              severity="warn"
+              title={t('alerts.logsErrorTitle')}
+              message={logsError}
+              actionLabel={t('alerts.retry')}
+              onAction={() => loadLogs(filterTaluk)}
+              dismissLabel={t('alerts.dismiss')}
+              onDismiss={() => setLogsError('')}
+            />
           )}
 
           {logsLoading && logs.length === 0 ? (
             <LoadingSkeleton rows={4} label="Loading field logs" />
           ) : logs.length === 0 ? (
-            <div
-              className="section-card-body"
-              style={{ fontSize: '13px', color: 'var(--ink-secondary)' }}
-            >
-              {t('logs.emptyLogs')}
-            </div>
+            <div className="mk-empty">{t('logs.emptyLogs')}</div>
           ) : (
-            <>
-              <div className="table-scroll-hint" aria-hidden="true">
-                {t('overview.scrollTableHint')}
-              </div>
-              <div className="table-scroll">
-                <table className="data-table data-table--sticky-col">
-                <thead>
-                  <tr>
-                    <th>{t('logs.colDate')}</th>
-                    <th>{t('overview.colTaluk')}</th>
-                    <th>{t('market.colVariety')}</th>
-                    <th>{t('logs.followed')}</th>
-                    <th>{t('logs.colOutcome')}</th>
-                    <th>{t('logs.colYield')}</th>
-                    <th>{t('logs.colNotes')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {logs.map((row) => {
-                    const adherence = getAdherenceDisplay(row);
-                    const tagClass =
-                      adherence === 'yes'
-                        ? 'status-tag--optimal'
-                        : adherence === 'partially'
-                        ? 'status-tag--moderate'
-                        : 'status-tag--attention';
-                    const tagText =
-                      adherence === 'yes'
-                        ? t('logs.followedYes')
-                        : adherence === 'partially'
-                        ? t('logs.followedPartially')
-                        : t('logs.followedNo');
+            <div className="fl-journal-list">
+              {logs.map((row) => {
+                const adherence = getAdherenceDisplay(row);
+                const isYes = adherence === 'yes';
+                const isPartial = adherence === 'partially';
+                const tagText = isYes
+                  ? t('logs.followedYes')
+                  : isPartial
+                  ? t('logs.followedPartially')
+                  : t('logs.followedNo');
+                const localizedOutcome =
+                  isKn && knLogTexts[row.id]?.outcome
+                    ? knLogTexts[row.id].outcome
+                    : row.observed_outcome;
+                const localizedNotes =
+                  isKn && knLogTexts[row.id]?.notes
+                    ? knLogTexts[row.id].notes
+                    : cleanNote(row.notes);
+                const hasYield =
+                  row.yield_qtl_per_acre !== null && row.yield_qtl_per_acre !== undefined;
 
-                    const localizedOutcome =
-                      lang === 'kn' && knLogTexts[row.id]?.outcome
-                        ? knLogTexts[row.id].outcome
-                        : row.observed_outcome;
-                    const localizedNotes =
-                      lang === 'kn' && knLogTexts[row.id]?.notes
-                        ? knLogTexts[row.id].notes
-                        : row.notes;
-
-                    return (
-                      <tr key={row.id}>
-                        <td className="mono-num" style={{ whiteSpace: 'nowrap' }}>
+                return (
+                  <article key={row.id} className="fl-entry-card">
+                    <div className="fl-entry-top">
+                      <div className="fl-entry-chips">
+                        <span className="fl-date-chip mono-num">
                           {formatLogDate(row.created_at)}
-                        </td>
-                        <td>{talukNameById(row.taluk_id)}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{row.variety}</td>
-                        <td>
-                          <span className={`status-tag ${tagClass}`}>{tagText}</span>
-                        </td>
-                        <td>
-                          <span>{localizedOutcome}</span>
-                          {row.input_mode === 'voice' && (
-                            <span className="voice-mode-badge">{t('voice.voiceBadge')}</span>
-                          )}
-                        </td>
-                        <td className="mono-num">
-                          {row.yield_qtl_per_acre !== null &&
-                          row.yield_qtl_per_acre !== undefined
-                            ? Number(row.yield_qtl_per_acre).toFixed(2)
-                            : '—'}
-                        </td>
-                        <td style={{ fontSize: '12px', color: 'var(--ink-secondary)' }}>
-                          {localizedNotes || '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              </div>
-            </>
+                        </span>
+                        <span className="fl-meta-chip">
+                          {talukNameById(row.taluk_id)} · {row.variety}
+                        </span>
+                        <span className={`fl-adhere-chip is-${adherence}`}>
+                          {isYes ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                          {tagText}
+                        </span>
+                      </div>
+                      {hasYield && (
+                        <div className="fl-yield-pill mono-num">
+                          {Number(row.yield_qtl_per_acre).toFixed(2)}
+                          <span> qtl/ac</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <p className="fl-entry-outcome">
+                      {localizedOutcome}
+                      {row.input_mode === 'voice' && (
+                        <span className="fl-voice-pill">{t('voice.voiceBadge')}</span>
+                      )}
+                    </p>
+
+                    {localizedNotes && (
+                      <p className="fl-entry-note">{localizedNotes}</p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
           )}
         </section>
       </div>

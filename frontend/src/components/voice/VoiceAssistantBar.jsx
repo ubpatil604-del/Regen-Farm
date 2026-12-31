@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare, Mic, MicOff, Move, X } from 'lucide-react';
+import {
+  Camera,
+  ClipboardList,
+  CloudSun,
+  MessageSquare,
+  Mic,
+  MicOff,
+  Sprout,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import { AssistantVoiceIllustration } from '../illustrations/AgriIllustrations';
 import { useApp } from '../../context/AppContext';
 import { useVoice } from '../../context/VoiceContext';
 import '../../styles/voice.css';
 import '../../styles/chat.css';
 
 const WORKFLOW_CHIPS = [
-  { en: 'Weather', kn: 'ಹವಾಮಾನ' },
-  { en: 'Gadag APMC rate', kn: 'ಗದಗ ಎಪಿಎಂಸಿ ದರ' },
-  { en: "Read today's advisory", kn: 'ಇಂದಿನ ಸಲಹೆ ಓದಿ' },
-  { en: 'Open leaf camera', kn: 'ಎಲೆ ಕ್ಯಾಮೆರಾ ತೆರೆಯಿರಿ' },
-  { en: 'Open field logs', kn: 'ಕ್ಷೇತ್ರ ದಾಖಲೆಗಳು' },
+  { en: 'Weather', kn: 'ಹವಾಮಾನ', Icon: CloudSun },
+  { en: 'Gadag APMC rate', kn: 'ಗದಗ ಎಪಿಎಂಸಿ ದರ', Icon: TrendingUp },
+  { en: "Read today's advisory", kn: 'ಇಂದಿನ ಸಲಹೆ ಓದಿ', Icon: Sprout },
+  { en: 'Open leaf camera', kn: 'ಎಲೆ ಕ್ಯಾಮೆರಾ ತೆರೆಯಿರಿ', Icon: Camera },
+  { en: 'Open field logs', kn: 'ಕ್ಷೇತ್ರ ದಾಖಲೆಗಳು', Icon: ClipboardList },
 ];
 
 const BUBBLE_SIZE = 56;
@@ -199,10 +210,17 @@ export function VoiceAssistantBar() {
         >
           <header className="voice-bubble-header">
             <div className="voice-bubble-title-wrap">
-              <Move size={13} strokeWidth={2} aria-hidden="true" />
-              <span className="voice-bubble-title">
-                {activeTalukLabel} · Voice
+              <span className="voice-avatar-mini" aria-hidden="true">
+                <AssistantVoiceIllustration size={32} />
               </span>
+              <div>
+                <div className="voice-bubble-title">
+                  {activeTalukLabel} · {isKn ? 'ಧ್ವನಿ ಸಹಾಯಕ' : 'Voice'}
+                </div>
+                <div className="voice-bubble-sub">
+                  {isKn ? 'ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತನಾಡಿ' : 'Speak in Kannada or English'}
+                </div>
+              </div>
             </div>
             <div className="voice-bubble-header-actions">
               <Link
@@ -210,7 +228,7 @@ export function VoiceAssistantBar() {
                 className="voice-ask-help-link"
                 onClick={() => setIsOpen(false)}
               >
-                <MessageSquare size={14} strokeWidth={1.9} aria-hidden="true" />
+                <MessageSquare size={14} strokeWidth={2} aria-hidden="true" />
                 <span>{t('chat.askDoubtBtn')}</span>
               </Link>
               <button
@@ -219,7 +237,7 @@ export function VoiceAssistantBar() {
                 aria-label={t('alerts.dismiss')}
                 onClick={() => setIsOpen(false)}
               >
-                <X size={16} strokeWidth={2} aria-hidden="true" />
+                <X size={16} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </div>
           </header>
@@ -273,35 +291,79 @@ export function VoiceAssistantBar() {
             </div>
           )}
 
-          <div className="voice-bubble-controls">
+          {/* Sleek Centered Mic Orb Stage */}
+          <div className="voice-orb-stage">
             <button
               type="button"
-              className={`voice-hold-btn ${isListening ? 'is-listening' : ''}`}
+              className={`voice-orb-btn ${isListening ? 'is-listening' : ''}`}
               disabled={isProcessing}
               aria-pressed={isListening}
+              aria-label={isListening ? t('voice.tapToStop') : t('voice.tapToSpeak')}
               onPointerDown={handlePointerDown}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
               onClick={handleClick}
             >
+              {isListening && <span className="voice-orb-ring" aria-hidden="true" />}
               {isListening ? (
-                <MicOff size={18} strokeWidth={2} aria-hidden="true" />
+                <MicOff size={28} strokeWidth={2.2} aria-hidden="true" />
               ) : (
-                <Mic size={18} strokeWidth={2} aria-hidden="true" />
+                <Mic size={28} strokeWidth={2.2} aria-hidden="true" />
               )}
-              <span>
-                {isListening
-                  ? tapMode
-                    ? t('voice.tapToStop')
-                    : t('voice.listeningActive')
-                  : isProcessing
-                  ? t('voice.processing')
-                  : tapMode
-                  ? t('voice.tapToSpeak')
-                  : t('voice.holdToSpeak')}
-              </span>
             </button>
 
+            <div className="voice-orb-label">
+              {isListening
+                ? tapMode
+                  ? t('voice.tapToStop')
+                  : t('voice.listeningActive')
+                : isProcessing
+                ? t('voice.processing')
+                : tapMode
+                ? t('voice.tapToSpeak')
+                : t('voice.holdToSpeak')}
+            </div>
+
+            {isListening ? (
+              <div className="voice-wave-bars" aria-hidden="true">
+                <span style={{ height: `${Math.max(8, Math.round(audioLevel * 22))}px` }} />
+                <span style={{ height: `${Math.max(12, Math.round(audioLevel * 30))}px` }} />
+                <span style={{ height: `${Math.max(8, Math.round(audioLevel * 26))}px` }} />
+                <span style={{ height: `${Math.max(10, Math.round(audioLevel * 32))}px` }} />
+                <span style={{ height: `${Math.max(8, Math.round(audioLevel * 20))}px` }} />
+              </div>
+            ) : (
+              <div className="voice-status-line">
+                {t('voice.idleHint', { taluk: activeTalukLabel })}
+              </div>
+            )}
+
+            {isListening && interimTranscript && (
+              <div className="voice-interim-pill">&ldquo;{interimTranscript}&rdquo;</div>
+            )}
+          </div>
+
+          <div className="voice-chips-row">
+            {WORKFLOW_CHIPS.map(({ en, kn, Icon }) => {
+              const label = isKn ? kn : en;
+              return (
+                <button
+                  key={en}
+                  type="button"
+                  className="voice-example-chip"
+                  onClick={() => runExampleCommand(label)}
+                >
+                  <Icon size={13} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <footer className="voice-popover-foot">
+            <span className="voice-status-muted">
+              {isKn ? 'ಗರಿಷ್ಠ 15 ಸೆಕೆಂಡ್ · 3.5 ಸೆಕೆಂಡ್ ಮೌನದಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ' : '15s max · auto-stops after silence'}
+            </span>
             <button
               type="button"
               className={`voice-tap-toggle ${tapMode ? 'is-active' : ''}`}
@@ -310,43 +372,7 @@ export function VoiceAssistantBar() {
             >
               {tapMode ? t('voice.tapModeOn') : t('voice.tapModeLabel')}
             </button>
-          </div>
-
-          <div className="voice-status-box" aria-live="polite">
-            <div className="voice-status-line">
-              {isListening
-                ? interimTranscript || t('voice.speakPrompt', { taluk: activeTalukLabel })
-                : t('voice.idleHint', { taluk: activeTalukLabel })}
-            </div>
-            {isListening ? (
-              <div className="voice-meter-track" aria-hidden="true">
-                <div
-                  className="voice-meter-fill"
-                  style={{ width: `${Math.max(8, Math.round(audioLevel * 100))}%` }}
-                />
-              </div>
-            ) : (
-              <div className="voice-status-muted mono-num">
-                {t('voice.guardrailNote')}
-              </div>
-            )}
-          </div>
-
-          <div className="voice-chips-row">
-            {WORKFLOW_CHIPS.map((chip) => {
-              const label = isKn ? chip.kn : chip.en;
-              return (
-                <button
-                  key={chip.en}
-                  type="button"
-                  className="voice-example-chip"
-                  onClick={() => runExampleCommand(label)}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          </footer>
         </section>
       )}
 
