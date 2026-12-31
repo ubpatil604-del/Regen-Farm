@@ -1489,3 +1489,274 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   Photorealistic Reference-Matched 3-Screen Digital Agriculture Styles
+   ========================================================================== */
+.da-pill-btn--green {
+  background: #A3E635;
+  color: #0B2418;
+  border-color: #A3E635;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.da-photo-slide {
+  position: relative;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 78px 18px max(28px, calc(env(safe-area-inset-bottom) + 20px));
+  box-sizing: border-box;
+}
+
+.da-photo-slide--hero {
+  justify-content: flex-end;
+}
+
+.da-bg-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+}
+
+.da-photo-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.da-photo-overlay--hero {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 24, 15, 0.28) 0%,
+    rgba(6, 24, 15, 0.08) 38%,
+    rgba(7, 29, 18, 0.84) 72%,
+    #071D12 100%
+  );
+}
+
+.da-photo-overlay--fields {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 24, 15, 0.35) 0%,
+    rgba(6, 24, 15, 0.25) 45%,
+    rgba(7, 29, 18, 0.78) 100%
+  );
+}
+
+.da-photo-overlay--schedule {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 24, 15, 0.35) 0%,
+    rgba(6, 24, 15, 0.2) 38%,
+    rgba(7, 29, 18, 0.9) 66%,
+    #071D12 100%
+  );
+}
+
+.da-slide-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.da-slide-inner--hero {
+  align-items: center;
+  gap: 18px;
+}
+
+.da-floating-chip {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 6px;
+  border-radius: 999px;
+  background: rgba(11, 36, 24, 0.65);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.da-chip-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #A3E635;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.da-fields-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.da-map-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.da-fields-title-pill {
+  background: rgba(10, 34, 22, 0.65);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.da-minimap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+}
+
+.da-minimap-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.da-minimap-box {
+  position: absolute;
+  inset: 16px;
+  border: 2px solid #A3E635;
+  border-radius: 8px;
+  background: rgba(163, 230, 53, 0.14);
+}
+
+.da-hourly-temps {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.88);
+  padding: 0 4px;
+}
+
+.da-spectrum-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.da-seg {
+  height: 18px;
+  border-radius: 999px;
+}
+
+.da-seg--cool {
+  background: linear-gradient(90deg, #22C55E 0%, #BEF264 100%);
+}
+
+.da-seg--warm {
+  background: linear-gradient(90deg, #FACC15 0%, #F97316 55%, #EF4444 100%);
+}
+
+.da-schedule-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.da-date-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.da-date-day {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  color: #FFFFFF;
+}
+
+.da-date-sub {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.82);
+  font-weight: 600;
+}
+
+.da-gauge-top-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.da-dist-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 11.5px;
+  color: rgba(236, 253, 245, 0.82);
+  gap: 2px;
+}
+
+.da-photo-tile {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  min-height: 98px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+  text-decoration: none;
+  color: #FFFFFF;
+}
+
+.da-photo-tile-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.da-photo-tile-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 29, 18, 0.1) 0%, rgba(7, 29, 18, 0.82) 100%);
+}
+
+.da-photo-tile-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 14px;
+}
