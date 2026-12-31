@@ -253,12 +253,14 @@ body {
 }
 
 @media (max-width: 959px) {
-  .workbench-sidebar {
-    display: none;
-  }
-
-  .workbench-sidebar.is-open {
-    display: flex;
+  /* Mobile uses ONLY the fixed horizontal bottom navigation + More sheet;
+     hide the vertical sidebar drawer and its hamburger trigger completely. */
+  .workbench-sidebar,
+  .workbench-sidebar.is-open,
+  .sidebar-backdrop,
+  .sidebar-backdrop.is-open,
+  .topbar-menu-btn {
+    display: none !important;
   }
 
   .workbench-main {

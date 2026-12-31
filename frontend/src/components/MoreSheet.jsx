@@ -7,6 +7,7 @@ import {
   AssistantVoiceIllustration,
   BengalGramPodIllustration,
   DroneSprayIllustration,
+  FarmingToolsIllustration,
   FieldRecordIllustration,
   HarvestProfitIllustration,
   HelpDeskIllustration,
@@ -45,6 +46,11 @@ export function MoreSheet({ isOpen, onClose }) {
       to: '/app/drone-booking',
       label: isKn ? 'ಡ್ರೋನ್ ಬುಕಿಂಗ್' : 'Drone Booking',
       Illustration: DroneSprayIllustration,
+    },
+    {
+      to: '/app/soil-test',
+      label: isKn ? 'ಮಣ್ಣು ಪರೀಕ್ಷೆ' : 'SoilTest & Nutrition',
+      Illustration: FarmingToolsIllustration,
     },
     {
       to: '/app/regenerative',
