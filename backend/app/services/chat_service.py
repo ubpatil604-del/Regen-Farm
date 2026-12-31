@@ -2596,12 +2596,19 @@ def generate_chat_turn(
         if taluk_info is not None and not low_bandwidth and cfg.has_gemini_key:
             try:
                 wx = get_taluk_weather(taluk_info, settings=cfg)
-                cur = wx.current
-                weather_summary = (
-                    f"Live weather in {taluk_info.name_en}: {cur.condition_label}, "
-                    f"temperature {cur.temperature_c:.1f}°C, humidity {cur.humidity_pct}%, "
-                    f"wind {cur.wind_speed_kmh:.1f} km/h, 5-day rain forecast {wx.forecast_5d_rain_total_mm:.1f} mm."
-                )
+                if wx.live and wx.temp_c is not None:
+                    rh_txt = f"{int(wx.humidity_pct)}%" if wx.humidity_pct is not None else "N/A"
+                    wind_txt = f"{float(wx.wind_kmh):.1f} km/h" if wx.wind_kmh is not None else "N/A"
+                    rain_txt = (
+                        f"{float(wx.rain_next_5d_mm):.1f} mm"
+                        if wx.rain_next_5d_mm is not None
+                        else "0.0 mm"
+                    )
+                    weather_summary = (
+                        f"Live weather in {taluk_info.name_en}: {wx.condition}, "
+                        f"temperature {float(wx.temp_c):.1f}°C, humidity {rh_txt}, "
+                        f"wind {wind_txt}, 5-day rain forecast {rain_txt}."
+                    )
             except Exception:
                 weather_summary = ""
         fact_pack = _build_fact_pack(taluk_info, price_summary, weather_summary)
@@ -2686,12 +2693,18 @@ def generate_chat_turn(
         if taluk_info is not None:
             try:
                 wx = get_taluk_weather(taluk_info, settings=cfg)
-                cur = wx.current
-                wx_context = (
-                    f"Live weather in {taluk_info.name_en}: {cur.condition_label}, "
-                    f"{cur.temperature_c:.1f}°C, humidity {cur.humidity_pct}%, "
-                    f"5-day rain {wx.forecast_5d_rain_total_mm:.1f} mm."
-                )
+                if wx.live and wx.temp_c is not None:
+                    rh_txt = f"{int(wx.humidity_pct)}%" if wx.humidity_pct is not None else "N/A"
+                    rain_txt = (
+                        f"{float(wx.rain_next_5d_mm):.1f} mm"
+                        if wx.rain_next_5d_mm is not None
+                        else "0.0 mm"
+                    )
+                    wx_context = (
+                        f"Live weather in {taluk_info.name_en}: {wx.condition}, "
+                        f"{float(wx.temp_c):.1f}°C, humidity {rh_txt}, "
+                        f"5-day rain {rain_txt}."
+                    )
             except Exception:
                 wx_context = ""
         combined_facts = f"{_build_fact_pack(taluk_info, '', wx_context)} Relevant KadaleKendra note: {draft}"

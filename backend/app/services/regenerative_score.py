@@ -444,15 +444,17 @@ def compute_live_regenerative_assessment(
     weather_data: dict | None = None
     try:
         wx = get_taluk_weather(taluk)
-        cur = wx.current
-        weather_data = {
-            "condition_label": cur.condition_label,
-            "temperature_c": round(float(cur.temperature_c), 1),
-            "humidity_pct": int(cur.humidity_pct),
-            "wind_speed_kmh": round(float(cur.wind_speed_kmh), 1),
-            "forecast_5d_rain_total_mm": round(float(wx.forecast_5d_rain_total_mm), 1),
-            "provider": wx.provider,
-        }
+        if wx.live and wx.temp_c is not None:
+            weather_data = {
+                "condition_label": str(wx.condition or "Clear sky"),
+                "temperature_c": round(float(wx.temp_c), 1),
+                "humidity_pct": int(wx.humidity_pct) if wx.humidity_pct is not None else 0,
+                "wind_speed_kmh": round(float(wx.wind_kmh), 1) if wx.wind_kmh is not None else 0.0,
+                "forecast_5d_rain_total_mm": (
+                    round(float(wx.rain_next_5d_mm), 1) if wx.rain_next_5d_mm is not None else 0.0
+                ),
+                "provider": wx.provider,
+            }
     except Exception:
         weather_data = None
 
