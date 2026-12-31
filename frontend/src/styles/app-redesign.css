@@ -1227,3 +1227,311 @@ body {
   font-size: 12.5px;
   font-weight: 700;
 }
+
+/* ==========================================================================
+   Kadale Photo Coach — Agentic Capture Guide & Exemplar Gallery
+   ========================================================================== */
+.kk-photo-coach {
+  background-color: var(--warm-cream);
+  border: 1.5px solid #E5D4A6;
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.kk-coach-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kk-coach-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.kk-coach-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  border: 2px solid #CBE3CA;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kk-coach-pill {
+  display: inline-block;
+  background-color: #EAF5E9;
+  color: #176B45;
+  border: 1px solid #CBE3CA;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.kk-coach-title {
+  margin: 4px 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.kk-coach-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.kk-coach-close-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hairline);
+  background-color: #FFFFFF;
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kk-coach-voice-bar {
+  background-color: #EAF5E9;
+  border: 1px solid #CBE3CA;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kk-coach-voice-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #176B45;
+}
+
+.kk-coach-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .kk-coach-steps-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kk-coach-step {
+  background-color: #FFFFFF;
+  border: 1px solid #E8DEC2;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.kk-coach-step.is-speaking {
+  border-color: #176B45;
+  background-color: #EAF5E9;
+  box-shadow: 0 0 0 2px rgba(23, 107, 69, 0.16);
+}
+
+.kk-coach-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #176B45;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kk-coach-step-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin-bottom: 2px;
+}
+
+.kk-coach-step-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.kk-coach-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kk-coach-section-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #176B45;
+}
+
+.kk-exemplar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .kk-exemplar-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kk-exemplar-card {
+  background-color: #FFFFFF;
+  border: 1.5px solid #CBE3CA;
+  border-radius: 14px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: transform 120ms ease, border-color 140ms ease;
+}
+
+.kk-exemplar-card:hover {
+  border-color: #176B45;
+  transform: translateY(-1px);
+}
+
+.kk-exemplar-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: #EAF5E9;
+  overflow: hidden;
+}
+
+.kk-exemplar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kk-exemplar-lowbw {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #176B45;
+  text-align: center;
+}
+
+.kk-exemplar-tag {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background-color: rgba(23, 48, 38, 0.84);
+  color: #FFF8E7;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.kk-exemplar-zoom {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #176B45;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kk-exemplar-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kk-exemplar-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.kk-exemplar-tip {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.35;
+}
+
+.kk-avoid-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kk-avoid-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: #FDECEC;
+  color: #9E2A2B;
+  border: 1px solid #F5C2C2;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kk-coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kk-coach-actions > * {
+  flex: 1 1 150px;
+}

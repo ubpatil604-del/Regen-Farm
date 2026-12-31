@@ -78,9 +78,9 @@ _KVK_ACTION_CHECKLISTS: dict[LeafDiagnosisLabel, list[str]] = {
         "Pre-enrich next Rabi basal FYM with rock phosphate + PSB and bioprime seeds with Rhizobium + PSB (10 g/kg).",
     ],
     "Not Bengal Gram": [
-        "Capture a close-up image of an intact Bengal gram (Cicer arietinum) pinnate compound leaf (small oval serrated leaflets on a central stem) in diffused daylight.",
-        "Place the leaf against a clean light/neutral surface (e.g., paper or clear soil) keeping sky, hands, vehicles, screenshots, and unrelated crops out of frame.",
-        "Alternatively, select one of the 4 Gadag Bengal gram field reference diagrams in the Sample Bench to verify disease behavior.",
+        "Step into bright daylight or open shade and avoid indoor bulbs, flash, or dark shadows.",
+        "Hold your phone steady 15–20 cm from intact Bengal gram leaves (7–17 small oval serrated leaflets), green pods, or lower stem/roots.",
+        "Keep hands, paper, notebooks, walls, bright sky, and other crops out of the frame so the plant stays in sharp focus.",
     ],
 }
 
@@ -275,8 +275,8 @@ _DISEASE_KNOWLEDGE_BASE: dict[LeafDiagnosisLabel, DiseaseClinicalInfo] = {
             "Clear close-up photo or botanical leaf diagram captured against neutral paper, clear soil, or shaded field background without glare."
         ),
         precautions=[
-            "Do NOT apply Bengal gram fungicide or FeSO4 recommendations to other crops based on a misclassified upload.",
-            "This rejected scan was NOT saved to your farm's leaf_scans ledger or Supabase Storage bucket.",
+            "Do NOT apply Bengal gram disease advice to other crops or unrelated objects.",
+            "This photo was NOT saved to your farm scan history.",
         ],
         preventive_measures=[
             "Place 1-2 intact Bengal gram compound leaves flat on white paper or soil in open shade and focus sharply on the leaflets.",
@@ -1423,8 +1423,8 @@ def _classify_leaf_core(
                     )
 
             reject_reason = (
-                f"Rejected by MobileNetV2 Stage 1 crop gate (Bengal gram probability "
-                f"{round(p_bg * 100, 1)}% < {round(threshold * 100, 1)}% required threshold)."
+                "Bengal gram leaves, pods, or roots were not clearly recognized in this photo. "
+                "Please retake a sharp close-up photo in bright daylight."
             )
             return LeafAnalysisResult(
                 is_bengal_gram=False,

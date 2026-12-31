@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, ChevronDown, ChevronRight, Eye, EyeOff, RefreshCw, Upload } from 'lucide-react';
 import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
+import { CropPhotoCoach } from '../components/CropPhotoCoach';
 import { CropDiseaseIllustration } from '../components/illustrations/AgriIllustrations';
 import { LiveCameraCapture } from '../components/LiveCameraCapture';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
@@ -135,6 +136,7 @@ export function DiseaseScreening() {
   const [showDossier, setShowDossier] = useState(false);
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [heatmapOpacity, setHeatmapOpacity] = useState(75);
+  const [showPhotoGuideModal, setShowPhotoGuideModal] = useState(false);
 
   const scanResult = scanByLang[lang] || scanByLang.en || null;
   const { cameraAutoTriggerNonce } = useVoice();
@@ -406,13 +408,23 @@ export function DiseaseScreening() {
       <div className={scanResult || isAnalyzing || uploadError ? 'disease-layout' : 'kk-home-stack'}>
         {/* Upload / Camera Card */}
         <aside className={scanResult || isAnalyzing || uploadError ? 'advisory-rail advisory-rail--sticky' : 'kk-step-card'} aria-labelledby="upload-panel-heading">
-          <div className="section-card-header">
-            <h3 id="upload-panel-heading" className="section-card-title">
-              {t('disease.uploadPanelTitle')}
-            </h3>
-            <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
-              JPG / PNG ≤ 15 MB
-            </span>
+          <div className="section-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div>
+              <h3 id="upload-panel-heading" className="section-card-title">
+                {t('disease.uploadPanelTitle')}
+              </h3>
+              <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
+                JPG / PNG ≤ 15 MB
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ minHeight: 36, padding: '4px 12px', fontSize: 12.5 }}
+              onClick={() => setShowPhotoGuideModal(true)}
+            >
+              {lang === 'kn' ? 'ಫೋಟೋ ಸಲಹೆ' : 'Photo Tips'}
+            </button>
           </div>
 
           <div className="advisory-form">
@@ -584,16 +596,20 @@ export function DiseaseScreening() {
               </div>
             </section>
           ) : scanResult.is_bengal_gram === false ? (
-            <>
+            <div className="kk-home-stack">
               <AlertBanner
                 severity="alert"
                 title={t('disease.rejectedTitle')}
                 message={t('disease.rejectedBody', {
-                  subject: scanResult.detected_subject || 'Non-Bengal-Gram input',
-                  reason: scanResult.verification_reason || '',
+                  subject: scanResult.detected_subject || (lang === 'kn' ? 'ಕಡಲೆಯಲ್ಲದ ಚಿತ್ರ' : 'Not a Bengal gram photo'),
+                  reason:
+                    lang === 'kn'
+                      ? 'ದಯವಿಟ್ಟು ಹಗಲಿನ ಬೆಳಕಿನಲ್ಲಿ ಕಡಲೆ ಎಲೆ, ಕಾಯಿ ಅಥವಾ ಬೇರಿನ ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+                      : 'Please take a clear daylight photo showing Bengal gram leaves, pods, or roots.',
                 })}
               />
 
+              {/* Compact Uploaded Photo Preview & Simple Safety Note */}
               <section className="section-card" aria-labelledby="diagnostic-output-heading">
                 <div className="section-card-header">
                   <div>
@@ -623,7 +639,7 @@ export function DiseaseScreening() {
                     ) : (
                       <img
                         src={previewUrl}
-                        alt={`Rejected upload — ${scanResult.detected_subject || 'Non-chickpea'}`}
+                        alt={`Rejected upload — ${scanResult.detected_subject || 'Not Bengal gram'}`}
                         className="diagnostic-image"
                       />
                     )}
@@ -632,43 +648,40 @@ export function DiseaseScreening() {
                   <div className="diagnostic-summary">
                     <div className="dossier-box dossier-box--rejected">
                       <span className="dossier-label">{t('disease.subjectLabel')}</span>
-                      <p className="dossier-text" style={{ fontWeight: 600 }}>
+                      <p className="dossier-text" style={{ fontWeight: 700, marginBottom: 4 }}>
                         {scanResult.detected_subject}
                       </p>
-                      <p className="dossier-text" style={{ color: 'var(--ink-secondary)' }}>
-                        {scanResult.verification_reason}
+                      <p className="dossier-text" style={{ color: 'var(--ink-secondary)', margin: 0 }}>
+                        {lang === 'kn'
+                          ? 'ಈ ಚಿತ್ರವನ್ನು ನಿಮ್ಮ ಇತಿಹಾಸದಲ್ಲಿ ಉಳಿಸಲಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಕಡಲೆ ಬೆಳೆಗೆ ಸಂಬಂಧಿಸಿದ ಚಿಕಿತ್ಸೆಯನ್ನು ಬೇರೆ ಬೆಳೆಗಳಿಗೆ ಬಳಸಬೇಡಿ.'
+                          : 'This photo was not saved to your history. Do not apply Bengal gram advice to other crops or objects.'}
                       </p>
-                      {scanResult.stage1_model && (
-                        <p className="field-hint mono-num" style={{ marginTop: 8 }}>
-                          {t('plantParts.stage1Label')}: {scanResult.stage1_model} (
-                          {(Number(scanResult.bengal_gram_confidence) * 100).toFixed(1)}%)
-                        </p>
-                      )}
-                    </div>
-
-                    {scanResult.disease_info?.precautions?.length > 0 && (
-                      <div className="dossier-box dossier-box--precautions">
-                        <span className="dossier-label">{t('disease.precautionsLabel')}</span>
-                        <ul className="dossier-list">
-                          {scanResult.disease_info.precautions.slice(0, 2).map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    <div className="dossier-box">
-                      <span className="dossier-label">{t('disease.rejectionStepsTitle')}</span>
-                      <ul className="dossier-list">
-                        {scanResult.recommended_actions.map((stepText) => (
-                          <li key={stepText}>{stepText}</li>
-                        ))}
-                      </ul>
                     </div>
                   </div>
                 </div>
               </section>
-            </>
+
+              {/* Agentic Photo Coach with Voiceover Review + Real Exemplar Photos */}
+              <CropPhotoCoach
+                mode="rejected"
+                detectedSubject={scanResult.detected_subject}
+                lowBandwidth={lowBandwidth}
+                speakKey={`photo_coach_rej_${scanResult.taluk_id}`}
+                onRetakeCamera={() => {
+                  setInputMode('camera');
+                  setValidationError('');
+                  setUploadError('');
+                  const headingEl = document.getElementById('upload-panel-heading');
+                  if (headingEl) headingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                onUploadPhoto={() => {
+                  setInputMode('upload');
+                  window.setTimeout(() => {
+                    fileInputRef.current?.click();
+                  }, 80);
+                }}
+              />
+            </div>
           ) : (
             <section className="section-card" aria-labelledby="diagnostic-output-heading">
               <div className="section-card-header">
@@ -1437,6 +1450,43 @@ export function DiseaseScreening() {
           </>
         )}
       </section>
+      )}
+
+      {/* Optional On-Demand Photo Tips Modal */}
+      {showPhotoGuideModal && (
+        <div
+          className="kk-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'kn' ? 'ಕಡಲೆ ಫೋಟೋ ಸಲಹೆ' : 'Bengal Gram Photo Tips'}
+          onClick={() => setShowPhotoGuideModal(false)}
+        >
+          <div
+            className="kk-modal-card"
+            style={{ maxWidth: 680, padding: 0, background: 'transparent', border: 'none', boxShadow: 'none' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CropPhotoCoach
+              mode="guide"
+              lowBandwidth={lowBandwidth}
+              speakKey="photo_coach_modal_guide"
+              onClose={() => setShowPhotoGuideModal(false)}
+              onRetakeCamera={() => {
+                setShowPhotoGuideModal(false);
+                setActiveTab('scan');
+                setInputMode('camera');
+              }}
+              onUploadPhoto={() => {
+                setShowPhotoGuideModal(false);
+                setActiveTab('scan');
+                setInputMode('upload');
+                window.setTimeout(() => {
+                  fileInputRef.current?.click();
+                }, 80);
+              }}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
