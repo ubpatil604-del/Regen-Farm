@@ -214,6 +214,7 @@ export function ScrollCropBackground({
       h: Math.max(container.clientHeight || window.innerHeight, 300),
     });
     const { w, h } = getSize();
+    const isPortrait = w / h < 0.85;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
@@ -224,10 +225,10 @@ export function ScrollCropBackground({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xede7d3, 0.025);
+    scene.fog = new THREE.FogExp2(0xede7d3, 0.024);
 
-    const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 160);
-    camera.position.set(1.2, 3.8, 12.6);
+    const camera = new THREE.PerspectiveCamera(isPortrait ? 60 : 44, w / h, 0.1, 160);
+    camera.position.set(0, isPortrait ? 4.8 : 4.2, isPortrait ? 13.8 : 11.4);
 
     // Golden-Hour Agricultural Lighting
     scene.add(new THREE.HemisphereLight(0xf3faf6, 0x456332, 1.4));
@@ -550,9 +551,12 @@ export function ScrollCropBackground({
     );
     scene.add(motes);
 
+    let portraitMode = isPortrait;
     const onResize = () => {
       if (!container) return;
       const sz = getSize();
+      portraitMode = sz.w / sz.h < 0.85;
+      camera.fov = portraitMode ? 60 : 44;
       camera.aspect = sz.w / sz.h;
       camera.updateProjectionMatrix();
       renderer.setSize(sz.w, sz.h);
@@ -599,14 +603,16 @@ export function ScrollCropBackground({
         halo.scale.setScalar(1 + Math.sin(t * 0.8) * 0.04);
       }
 
-      const targetX = Math.sin(scrollP * Math.PI) * 2.4 + orbitYawRef.current * 2.0;
-      const targetY = 4.35 - scrollP * 0.6;
-      const targetZ = (11.2 - scrollP * 2.8) / Math.max(0.7, Math.min(1.5, zoomScaleRef.current));
+      const baseX = portraitMode ? Math.sin(scrollP * Math.PI) * 1.4 : Math.sin(scrollP * Math.PI) * 2.4;
+      const targetX = baseX + orbitYawRef.current * 2.0;
+      const targetY = (portraitMode ? 4.8 : 4.3) - scrollP * 0.6;
+      const baseZ = portraitMode ? 13.6 - scrollP * 2.4 : 11.2 - scrollP * 2.8;
+      const targetZ = baseZ / Math.max(0.7, Math.min(1.5, zoomScaleRef.current));
 
       camera.position.x += (targetX - camera.position.x) * 0.05;
       camera.position.y += (targetY - camera.position.y) * 0.05;
       camera.position.z += (targetZ - camera.position.z) * 0.05;
-      camera.lookAt(0.0, 0.9, -2.5);
+      camera.lookAt(0.0, portraitMode ? 0.65 : 0.9, -2.5);
 
       renderer.render(scene, camera);
     }

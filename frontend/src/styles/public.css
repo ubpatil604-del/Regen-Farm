@@ -1101,20 +1101,21 @@
 }
 
 .da-slide {
-  min-height: 100vh;
-  padding: 88px 20px 56px;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding: 80px 20px 44px;
   max-width: 960px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 18px;
+  gap: 16px;
   box-sizing: border-box;
 }
 
 .da-slide--hero {
   justify-content: flex-end;
-  padding-bottom: 54px;
+  padding-bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
 }
 
 .da-hero-bottom {
@@ -1122,8 +1123,8 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
-  padding: 20px 12px 0;
+  gap: 10px;
+  padding: 12px 10px 0;
 }
 
 .da-tag-pill {
@@ -1464,15 +1465,27 @@
   text-align: center;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .da-slide {
-    padding: 78px 14px 42px;
+    padding: 74px 14px max(26px, calc(env(safe-area-inset-bottom) + 18px));
+  }
+  .da-slide--hero {
+    padding-bottom: max(26px, calc(env(safe-area-inset-bottom) + 18px));
+  }
+  .da-ring-cta,
+  .da-ring-svg {
+    width: 62px;
+    height: 62px;
+  }
+  .da-ring-inner {
+    width: 44px;
+    height: 44px;
   }
   .da-glass-card {
     padding: 18px 16px;
     border-radius: 22px;
   }
   .da-dot-rail {
-    right: 6px;
+    display: none;
   }
 }

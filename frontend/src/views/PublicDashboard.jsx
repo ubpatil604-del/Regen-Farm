@@ -170,7 +170,7 @@ export function PublicDashboard() {
           <div className="da-hero-bottom">
             <span className="da-tag-pill">
               <Leaf size={13} />
-              <span>{isKn ? `ಗದಗ · ${talukName}` : `Gadag · Bengal Gram`}</span>
+              <span>{isKn ? `${talukName} · ಕಡಲೆ ಕೃಷಿ` : `${talukName} · Bengal Gram`}</span>
             </span>
             <h1 className="da-hero-title">
               {isKn ? 'ಡಿಜಿಟಲ್ ಕೃಷಿ' : 'DIGITAL AGRICULTURE'}
