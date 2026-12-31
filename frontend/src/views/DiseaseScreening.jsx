@@ -73,6 +73,8 @@ const CONDITION_MATRIX_KEYS = [
   { condition: 'Fusarium Wilt', keyPrefix: 'fusarium' },
   { condition: 'Ascochyta Blight', keyPrefix: 'ascochyta' },
   { condition: 'Dry Root Rot', keyPrefix: 'dryRoot' },
+  { condition: 'Gram Pod Borer', keyPrefix: 'podBorer' },
+  { condition: 'Phosphorus Deficiency', keyPrefix: 'phosphorus' },
 ];
 
 const KN_DISEASE_SPEECH_LABELS = {
@@ -80,6 +82,8 @@ const KN_DISEASE_SPEECH_LABELS = {
   'Fusarium Wilt': 'ಫ್ಯುಸೇರಿಯಂ ಸೊರಗು ರೋಗ',
   'Ascochyta Blight': 'ಅಸ್ಕೋಕೈಟಾ ಬ್ಲೈಟ್ (ಚುಕ್ಕೆ ರೋಗ)',
   'Dry Root Rot': 'ಒಣ ಬೇರು ಕೊಳೆ ರೋಗ',
+  'Gram Pod Borer': 'ಕಡಲೆ ಕಾಯಿ ಕೊರಕ ಹುಳು',
+  'Phosphorus Deficiency': 'ರಂಜಕ ಪೋಷಕಾಂಶದ ಕೊರತೆ',
   'Not Bengal Gram': 'ಕಡಲೆ ಬೆಳೆಯಲ್ಲ',
 };
 

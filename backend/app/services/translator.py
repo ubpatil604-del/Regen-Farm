@@ -41,6 +41,8 @@ _CURATED_EN_TO_KN: dict[str, str] = {
     "Fusarium Wilt": "ಫ್ಯುಸೇರಿಯಂ ಸೊರಗು ರೋಗ",
     "Ascochyta Blight": "ಅಸ್ಕೋಕೈಟಾ ಬ್ಲೈಟ್ (ಚುಕ್ಕೆ ರೋಗ)",
     "Dry Root Rot": "ಒಣ ಬೇರು ಕೊಳೆ ರೋಗ",
+    "Gram Pod Borer": "ಕಡಲೆ ಕಾಯಿ ಕೊರಕ ಹುಳು (Gram Pod Borer)",
+    "Phosphorus Deficiency": "ರಂಜಕ ಪೋಷಕಾಂಶದ ಕೊರತೆ (Phosphorus Deficiency)",
     "Not Bengal Gram": "ಕಡಲೆ ಬೆಳೆಯಲ್ಲ (ತಿರಸ್ಕೃತ)",
     "Foliar specimen / diagram (offline HSV check)": "ಎಲೆ ಮಾದರಿ / ರೇಖಾಚಿತ್ರ (ಆಫ್‌ಲೈನ್ HSV ಪರಿಶೀಲನೆ)",
     "Blank, monochrome, or non-plant scene": "ಖಾಲಿ, ಏಕವರ್ಣದ ಅಥವಾ ಸಸ್ಯವಲ್ಲದ ಚಿತ್ರ",

@@ -800,7 +800,7 @@ def _try_gemini_vision_classification(
         "Set is_bengal_gram=false if it shows ANY non-plant object (person, car, document, screenshot, animal, wall, dry dal grains/food) "
         "OR a clearly different plant/crop (e.g., cotton, banana, mango, tomato, rose, paddy, maize broad leaf).\n"
         "2) Disease Classification: If is_bengal_gram is true, classify strictly as one of: "
-        "'Healthy', 'Fusarium Wilt', 'Ascochyta Blight', or 'Dry Root Rot'. "
+        "'Healthy', 'Fusarium Wilt', 'Ascochyta Blight', 'Dry Root Rot', 'Gram Pod Borer', or 'Phosphorus Deficiency'. "
         "If is_bengal_gram is false, set predicted_class strictly to 'Not Bengal Gram'.\n\n"
         "Return ONLY valid JSON matching this schema:\n"
         "{\n"
@@ -808,7 +808,7 @@ def _try_gemini_vision_classification(
         '  "bengal_gram_confidence": number (0.0 to 1.0),\n'
         '  "detected_subject": "concise factual description of what is visible",\n'
         '  "verification_reason": "why it passed or failed Bengal gram verification",\n'
-        '  "predicted_class": "Healthy" | "Fusarium Wilt" | "Ascochyta Blight" | "Dry Root Rot" | "Not Bengal Gram",\n'
+        '  "predicted_class": "Healthy" | "Fusarium Wilt" | "Ascochyta Blight" | "Dry Root Rot" | "Gram Pod Borer" | "Phosphorus Deficiency" | "Not Bengal Gram",\n'
         '  "disease_confidence": number (0.0 to 1.0),\n'
         '  "visual_symptoms_observed": ["1-2 short observed symptoms from the image"],\n'
         '  "specific_precautions": ["1-2 targeted precautions based on what is shown"]\n'
@@ -1034,13 +1034,14 @@ def _try_stage3_disease_onnx(
     if not s3_path.is_file():
         return None
     try:
-        s3_sess, s3_meta = _get_cached_onnx_bundle(s3_path)
+        s3_sess, s3_meta = _load_onnx_bundle(str(s3_path), s3_path.stat().st_mtime_ns)
         classes = s3_meta.get("classes") or []
         if not classes:
             return None
         size_hw = tuple(s3_meta.get("preprocessing", {}).get("image_size") or [224, 224])
         tensor = _preprocess_onnx_tensor(image_bytes, bgr, (int(size_hw[0]), int(size_hw[1])))
-        logits = np.asarray(s3_sess.run(["logits"], {"input": tensor})[0]).reshape(-1)
+        input_name = s3_sess.get_inputs()[0].name
+        logits = np.asarray(s3_sess.run(None, {input_name: tensor})[0]).reshape(-1)
         probs = _softmax(logits)
         idx = int(np.argmax(probs))
         if idx >= len(classes):
@@ -1062,14 +1063,50 @@ def _try_stage3_disease_onnx(
         return None
 
 
+def _try_stage2_part_onnx(
+    image_bytes: bytes,
+    bgr: np.ndarray,
+    models_dir: Path,
+) -> Optional[tuple[str, float, dict[str, float]]]:
+    """Run Stage-2 Bengal gram plant-part ONNX classifier when Stage 1 is absent."""
+    s2_path = models_dir / _STAGE2_MODEL_FILENAME
+    if not s2_path.is_file():
+        return None
+    try:
+        s2_sess, s2_meta = _load_onnx_bundle(str(s2_path), s2_path.stat().st_mtime_ns)
+        classes = list(s2_meta.get("classes") or [])
+        if not classes:
+            return None
+        size_hw = tuple(s2_meta.get("preprocessing", {}).get("image_size") or [224, 224])
+        tensor = _preprocess_onnx_tensor(image_bytes, bgr, (int(size_hw[0]), int(size_hw[1])))
+        input_name = s2_sess.get_inputs()[0].name
+        logits = np.asarray(s2_sess.run(None, {input_name: tensor})[0]).reshape(-1)
+        if logits.size != len(classes):
+            return None
+        probs = _softmax(logits)
+        top_idx = int(np.argmax(probs))
+        return (
+            classes[top_idx],
+            round(float(probs[top_idx]), 4),
+            {cls_name: round(float(prob), 4) for cls_name, prob in zip(classes, probs)},
+        )
+    except Exception as exc:
+        logger.warning("Stage 2 plant-part ONNX inference failed: %s", exc)
+        return None
+
+
 def _try_trained_model_inference(
     bgr: np.ndarray,
     model_path: Path,
 ) -> Optional[tuple[LeafClass, float]]:
-    """Run optional single-stage 4-class trained model (.onnx/.pkl) if compatible."""
+    """Run optional single-stage trained disease model (.onnx/.pkl) if compatible."""
     suffix = model_path.suffix.lower()
     try:
-        if suffix == ".onnx" and model_path.name != _STAGE1_MODEL_FILENAME:
+        if suffix == ".onnx" and model_path.name not in (
+            _STAGE1_MODEL_FILENAME,
+            _STAGE2_MODEL_FILENAME,
+            _STAGE3_MODEL_FILENAME,
+        ):
             import onnxruntime as ort  # type: ignore
 
             session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
@@ -1382,7 +1419,7 @@ def _classify_leaf_core(
 
         s3_result = (
             _try_stage3_disease_onnx(image_bytes, bgr, models_dir)
-            if not _is_synthetic_diagram(bgr)
+            if (model_path is not None and not _is_synthetic_diagram(bgr))
             else None
         )
         use_s3 = s3_result is not None and s3_result[1] >= 0.70
@@ -1444,7 +1481,43 @@ def _classify_leaf_core(
             kvk_referral_recommended=False,
         )
 
-    # 3. Trained Local Model (if single-stage custom model present in backend/data/)
+    # 3. Trained Stage 2/3 ONNX classifiers on real field photos when Stage 1 ONNX is absent
+    if not _is_synthetic_diagram(bgr):
+        s3_result = _try_stage3_disease_onnx(image_bytes, bgr, models_dir)
+        if s3_result is not None:
+            s3_cls, s3_conf, s3_bounds = s3_result
+            part_out = _try_stage2_part_onnx(image_bytes, bgr, models_dir)
+            part = part_out[0] if part_out else None
+            part_conf = part_out[1] if part_out else None
+            part_probs = part_out[2] if part_out else {}
+            return LeafAnalysisResult(
+                is_bengal_gram=True,
+                bengal_gram_confidence=bg_conf,
+                detected_subject=subject,
+                verification_reason=gate_reason,
+                stage1_model=None,
+                stage2_model=_ONNX_BACKBONE_LABEL if part_out else None,
+                plant_part=part,
+                plant_part_confidence=part_conf,
+                plant_part_probabilities=part_probs,
+                predicted_class=s3_cls,
+                confidence=s3_conf,
+                confidence_bounds=s3_bounds,
+                green_pct=metrics.green_pct,
+                chlorosis_pct=metrics.chlorosis_pct,
+                necrosis_pct=metrics.necrosis_pct,
+                inference_mode="TRAINED_MODEL",
+                limitations=(
+                    "Stage 1 crop-gate ONNX weights are not installed; OpenCV morphology verified the foliage, "
+                    "and Stage 3 MobileNetV2 ONNX classified disease/pest symptoms (trained on 3 classes: "
+                    "Dry Root Rot, Gram Pod Borer, Phosphorus Deficiency). Physically confirm in the field before treatment."
+                ),
+                recommended_actions=list(_KVK_ACTION_CHECKLISTS[s3_cls]),
+                disease_info=_merge_disease_info(s3_cls),
+                kvk_referral_recommended=(s3_cls != "Healthy" or s3_conf < 0.72),
+            )
+
+    # 3b. Trained single-stage custom model (if present in backend/data/)
     if model_path is not None and model_path.exists():
         model_out = _try_trained_model_inference(bgr, model_path)
         if model_out is not None:

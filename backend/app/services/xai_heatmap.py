@@ -76,6 +76,18 @@ _UNCERTAINTY_NOTES: dict[str, tuple[str, str]] = {
         "ಮೇಲ್ಮೈ ಎಲೆಗಳು ಆರೋಗ್ಯಕರ ಹಸಿರು ತೋರುತ್ತಿದ್ದರೂ ಮಣ್ಣಿನೊಳಗಿನ ಒತ್ತಡ ತಡವಾಗಿ ಕಾಣಿಸಬಹುದು; ಎರಡು ವಾರಕ್ಕೊಮ್ಮೆ ಅಂಚಿನ ಗಿಡದ ಬೇರಿನಲ್ಲಿ "
         "ಗುಲಾಬಿ ರೈಜೋಬಿಯಂ ಗಂಟುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
     ),
+    "Gram Pod Borer": (
+        "Visual screening highlights potential insect-feeding or pod-damage regions, but confirm live "
+        "Helicoverpa larvae, circular pod entry holes, and frass pellets on 5-10 random plants before spraying.",
+        "ಈ ನಕ್ಷೆಯು ಕೀಟ ಹಾನಿ ಸಂಭವನೀಯ ಭಾಗಗಳನ್ನು ತೋರಿಸುತ್ತದೆ; ಸಿಂಪಡಣೆಗೆ ಮುನ್ನ 5-10 ಗಿಡಗಳಲ್ಲಿ ಕಾಯಿ ಕೊರೆಯುವ ಹುಳು, "
+        "ವೃತ್ತಾಕಾರದ ರಂಧ್ರಗಳು ಮತ್ತು ಮಲದ ಕಣಗಳನ್ನು ಪ್ರತ್ಯಕ್ಷವಾಗಿ ಪರಿಶೀಲಿಸಿ.",
+    ),
+    "Phosphorus Deficiency": (
+        "Purplish-reddish leaf tinting can overlap cool-weather stress or mild drought; verify that taproots "
+        "remain firm (not shredded like Dry Root Rot) and check soil available P and pH on a Soil Health Card.",
+        "ನೇರಳೆ-ಕೆಂಪು ಎಲೆ ಬಣ್ಣವು ಚಳಿ ಅಥವಾ ತೇವಾಂಶ ಒತ್ತಡದಂತೆಯೂ ಕಾಣಬಹುದು; ತಾಯಿಬೇರು ಗಟ್ಟಿಯಾಗಿದೆಯೇ ಎಂದು ನೋಡಿ "
+        "ಮತ್ತು ಮಣ್ಣು ಆರೋಗ್ಯ ಕಾರ್ಡ್‌ನಲ್ಲಿ ಲಭ್ಯವಿರುವ ರಂಜಕ (P) ಹಾಗೂ pH ಪರಿಶೀಲಿಸಿ.",
+    ),
 }
 
 
@@ -357,6 +369,10 @@ def _compute_opencv_lesion_saliency(
         raw = 0.60 * necrosis_score + 0.24 * chlorosis_score + 0.16 * edge_score
     elif predicted_class == "Ascochyta Blight":
         raw = 0.48 * necrosis_score + 0.34 * edge_score + 0.18 * chlorosis_score
+    elif predicted_class == "Gram Pod Borer":
+        raw = 0.46 * edge_score + 0.34 * necrosis_score + 0.20 * chlorosis_score
+    elif predicted_class == "Phosphorus Deficiency":
+        raw = 0.45 * necrosis_score + 0.40 * chlorosis_score + 0.15 * edge_score
     else:  # Healthy baseline — keep minimal stress highlighting cleanly
         raw = 0.45 * chlorosis_score + 0.45 * necrosis_score + 0.10 * edge_score
 
@@ -561,6 +577,27 @@ def generate_xai_explanation(
         expl_kn = (
             f"ರೋಗಲಕ್ಷಣ ನಕ್ಷೆಯು {necrosis_pct:.1f}% ಕಂದು-ಕಪ್ಪು ಚುಕ್ಕೆಗಳು ಮತ್ತು {chlorosis_pct:.1f}% ಸುತ್ತಮುತ್ತಲಿನ ಹಳದಿ "
             f"ಅಂಚುಗಳ ಮೇಲೆ ({affected_pct:.1f}% ಒಟ್ಟು ಪೀಡಿತ ಭಾಗ) ಕೇಂದ್ರೀಕೃತವಾಗಿದ್ದು, {top_zones_kn or 'ಚುಕ್ಕೆ ಭಾಗಗಳಲ್ಲಿ'} ಗರಿಷ್ಠವಾಗಿದೆ."
+        )
+    elif predicted_class == "Gram Pod Borer":
+        expl_en = (
+            f"Edge-and-texture saliency highlights potential larval feeding/bore regions alongside "
+            f"{necrosis_pct:.1f}% damaged/darkened tissue and {chlorosis_pct:.1f}% yellowing "
+            f"({affected_pct:.1f}% affected area), concentrated at {top_zones_en or 'pod/leaflet margins'}."
+        )
+        expl_kn = (
+            f"ಎಲೆ ಮತ್ತು ಕಾಯಿ ಅಂಚಿನ ನಕ್ಷೆಯು ಸಂಭವನೀಯ ಹುಳು ತಿಂದ/ರಂಧ್ರ ಭಾಗಗಳು, {necrosis_pct:.1f}% ಹಾನಿಗೊಳಗಾದ ಅಂಗಾಂಶ "
+            f"ಮತ್ತು {chlorosis_pct:.1f}% ಹಳದಿ ಬಣ್ಣದ ಮೇಲೆ ({affected_pct:.1f}% ಪೀಡಿತ ಭಾಗ) ಗಮನ ಕೇಂದ್ರೀಕರಿಸಿದೆ; "
+            f"ಮುಖ್ಯ ಭಾಗ: {top_zones_kn or 'ಕಾಯಿ/ಎಲೆ ಅಂಚುಗಳು'}."
+        )
+    elif predicted_class == "Phosphorus Deficiency":
+        expl_en = (
+            f"Color-stress saliency highlights {necrosis_pct:.1f}% purplish/darkened marginal tinting and "
+            f"{chlorosis_pct:.1f}% yellowing ({affected_pct:.1f}% stressed foliage), concentrated around "
+            f"{top_zones_en or 'older lower leaflets'}."
+        )
+        expl_kn = (
+            f"ಬಣ್ಣ-ಒತ್ತಡ ನಕ್ಷೆಯು {necrosis_pct:.1f}% ನೇರಳೆ/ಕಪ್ಪು ಅಂಚಿನ ಬಣ್ಣ ಮತ್ತು {chlorosis_pct:.1f}% ಹಳದಿ "
+            f"({affected_pct:.1f}% ಒತ್ತಡದ ಭಾಗ) ಮೇಲೆ ಕೇಂದ್ರೀಕೃತವಾಗಿದ್ದು, {top_zones_kn or 'ಕೆಳಗಿನ ಹಳೆಯ ಎಲೆ ಭಾಗಗಳಲ್ಲಿ'} ಕಂಡುಬಂದಿದೆ."
         )
     else:  # Dry Root Rot
         expl_en = (

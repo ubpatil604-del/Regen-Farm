@@ -32,6 +32,8 @@ const DISEASE_KEY_MAP = {
   'Fusarium Wilt': 'diseaseClasses.fusariumWilt',
   'Ascochyta Blight': 'diseaseClasses.ascochytaBlight',
   'Dry Root Rot': 'diseaseClasses.dryRootRot',
+  'Gram Pod Borer': 'diseaseClasses.gramPodBorer',
+  'Phosphorus Deficiency': 'diseaseClasses.phosphorusDeficiency',
   'Not Bengal Gram': 'diseaseClasses.notBengalGram',
 };
 

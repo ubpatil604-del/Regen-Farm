@@ -20,10 +20,66 @@ import onnxruntime as ort
 import torch
 import torch.nn as nn
 from PIL import Image, ImageOps
-from sklearn.metrics import classification_report, confusion_matrix, f1_score, precision_score, recall_score
-from sklearn.model_selection import StratifiedShuffleSplit
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import models, transforms
+
+
+def confusion_matrix(y_true, y_pred) -> np.ndarray:
+    yt = np.asarray(y_true, dtype=int)
+    yp = np.asarray(y_pred, dtype=int)
+    n_cls = int(max(yt.max(initial=0), yp.max(initial=0))) + 1
+    cm = np.zeros((n_cls, n_cls), dtype=int)
+    for t, p in zip(yt, yp):
+        cm[t, p] += 1
+    return cm
+
+
+def precision_score(y_true, y_pred, pos_label=1, zero_division=0) -> float:
+    yt = np.asarray(y_true, dtype=int)
+    yp = np.asarray(y_pred, dtype=int)
+    tp = int(np.sum((yt == pos_label) & (yp == pos_label)))
+    fp = int(np.sum((yt != pos_label) & (yp == pos_label)))
+    return float(tp / (tp + fp)) if (tp + fp) > 0 else float(zero_division)
+
+
+def recall_score(y_true, y_pred, pos_label=1, zero_division=0) -> float:
+    yt = np.asarray(y_true, dtype=int)
+    yp = np.asarray(y_pred, dtype=int)
+    tp = int(np.sum((yt == pos_label) & (yp == pos_label)))
+    fn = int(np.sum((yt == pos_label) & (yp != pos_label)))
+    return float(tp / (tp + fn)) if (tp + fn) > 0 else float(zero_division)
+
+
+def f1_score(y_true, y_pred, average="macro", zero_division=0) -> float:
+    yt = np.asarray(y_true, dtype=int)
+    yp = np.asarray(y_pred, dtype=int)
+    classes = sorted(set(yt.tolist()) | set(yp.tolist()))
+    f1s = []
+    for c in classes:
+        p = precision_score(yt, yp, pos_label=c, zero_division=0)
+        r = recall_score(yt, yp, pos_label=c, zero_division=0)
+        f1s.append((2 * p * r / (p + r)) if (p + r) > 0 else float(zero_division))
+    return float(sum(f1s) / max(1, len(f1s)))
+
+
+def classification_report(y_true, y_pred, target_names=None, output_dict=True, zero_division=0) -> dict:
+    yt = np.asarray(y_true, dtype=int)
+    yp = np.asarray(y_pred, dtype=int)
+    classes = list(range(len(target_names))) if target_names else sorted(set(yt.tolist()) | set(yp.tolist()))
+    report: dict[str, Any] = {}
+    for c in classes:
+        name = target_names[c] if target_names else str(c)
+        p = precision_score(yt, yp, pos_label=c, zero_division=zero_division)
+        r = recall_score(yt, yp, pos_label=c, zero_division=zero_division)
+        f1 = (2 * p * r / (p + r)) if (p + r) > 0 else float(zero_division)
+        sup = float(np.sum(yt == c))
+        report[name] = {
+            "precision": round(p, 4),
+            "recall": round(r, 4),
+            "f1-score": round(f1, 4),
+            "support": sup,
+        }
+    return report
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 INPUT_SIZE = (224, 224)
@@ -127,18 +183,29 @@ def stratified_three_way_split(
     val_ratio: float = 0.15,
     test_ratio: float = 0.15,
 ) -> tuple[list[SampleRecord], list[SampleRecord], list[SampleRecord]]:
-    indices = np.arange(len(records))
-    holdout_ratio = val_ratio + test_ratio
-    sss1 = StratifiedShuffleSplit(n_splits=1, test_size=holdout_ratio, random_state=seed)
-    train_idx, holdout_idx = next(sss1.split(indices, strata))
+    rng = np.random.default_rng(seed)
+    by_stratum: dict[str, list[int]] = defaultdict(list)
+    for i, s in enumerate(strata):
+        by_stratum[s].append(i)
 
-    holdout_strata = [strata[i] for i in holdout_idx]
-    rel_test = test_ratio / holdout_ratio
-    sss2 = StratifiedShuffleSplit(n_splits=1, test_size=rel_test, random_state=seed + 1)
-    val_rel, test_rel = next(sss2.split(holdout_idx, holdout_strata))
-
-    val_idx = holdout_idx[val_rel]
-    test_idx = holdout_idx[test_rel]
+    train_idx: list[int] = []
+    val_idx: list[int] = []
+    test_idx: list[int] = []
+    for s in sorted(by_stratum.keys()):
+        idxs = by_stratum[s][:]
+        rng.shuffle(idxs)
+        n = len(idxs)
+        if n <= 2:
+            train_idx.extend(idxs)
+            continue
+        n_val = max(1, int(round(n * val_ratio)))
+        n_test = max(1, int(round(n * test_ratio)))
+        if n_val + n_test >= n:
+            n_val = 1
+            n_test = 1 if n >= 3 else 0
+        val_idx.extend(idxs[:n_val])
+        test_idx.extend(idxs[n_val : n_val + n_test])
+        train_idx.extend(idxs[n_val + n_test :])
 
     return (
         [records[i] for i in train_idx],

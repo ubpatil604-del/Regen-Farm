@@ -7,6 +7,7 @@ never recommends synthetic chemical fungicides as primary treatment.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 
 from app.schemas.common import LeafDiagnosisLabel
 from app.schemas.disease import OrganicProtocolSection, OrganicTreatmentProtocol

@@ -406,6 +406,8 @@
     "fusariumWilt": "Fusarium Wilt",
     "ascochytaBlight": "Ascochyta Blight",
     "dryRootRot": "Dry Root Rot",
+    "gramPodBorer": "Gram Pod Borer",
+    "phosphorusDeficiency": "Phosphorus Deficiency",
     "notBengalGram": "Not Bengal Gram"
   },
   "soils": {
@@ -450,7 +452,15 @@
     "dryRootSymptoms": "Sudden straw-brown desiccation of entire plant; brittle shredded taproot bark with black sclerotial specks below collar.",
     "dryRootDas": "55 - 95 DAS (Flowering / Pod Fill)",
     "dryRootTrigger": "Terminal moisture stress + soil temperature > 30°C in shallow red sandy loam or cracked black soil.",
-    "dryRootPrevention": "Dust mulching at 22 - 25 DAS, Kharif stubble cover, one protective alternate-furrow irrigation at pod initiation."
+    "dryRootPrevention": "Dust mulching at 22 - 25 DAS, Kharif stubble cover, one protective alternate-furrow irrigation at pod initiation.",
+    "podBorerSymptoms": "Circular entry holes in green pods; green/brown striped caterpillars feeding on developing seeds.",
+    "podBorerDas": "45 - 85 DAS (Flowering / Pod Fill)",
+    "podBorerTrigger": "Warm dry spells (25 - 32°C) during bud initiation and staggered neighboring sowings.",
+    "podBorerPrevention": "4 pheromone traps & 10 bird perches/acre; NSKE 5% or Azadirachtin 1500 ppm + HaNPV / Bt evening spray.",
+    "phosphorusSymptoms": "Purplish-reddish bronzing along older lower leaflet margins; stunted branching while taproot stays firm.",
+    "phosphorusDas": "20 - 55 DAS (Vegetative / Pre-Flowering)",
+    "phosphorusTrigger": "Calcareous high-pH black soil (pH > 7.8) locking P as calcium phosphate or dry topsoil.",
+    "phosphorusPrevention": "Co-compost FYM with rock phosphate + PSB; bioprime seed with Rhizobium + PSB (10 g/kg)."
   },
   "validation": {
     "farmerRequired": "Enter a farmer or plot identifier.",
