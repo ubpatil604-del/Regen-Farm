@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { computeMarketRealization, fetchMarketPrices } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
+import { MandiMarketIllustration } from '../components/illustrations/AgriIllustrations';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { PriceChart } from '../components/PriceChart';
 import { ReadAloudButton } from '../components/voice/ReadAloudButton';
@@ -97,7 +98,7 @@ export function MarketLedger() {
         variety,
         taluk: selectedTalukRecord.id,
       },
-      { signal: controller.signal, timeoutMs: 8000 }
+      { signal: controller.signal, timeoutMs: 15000 }
     )
       .then((res) => {
         setMarketData(res);
@@ -230,22 +231,27 @@ export function MarketLedger() {
 
   return (
     <div className="view-stack">
-      <div className="view-header-bar">
+      <section className="kk-banner-card">
         <div>
-          <h2 className="view-title">{t('market.title')}</h2>
-          <div className="view-meta-line">{t('market.subtitle')}</div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <ReadAloudButton
-            speakKey="market_msp_summary"
-            textEn={`${topYardEn}${realEn}`}
-            textKn={`${topYardKn}${realKn}`}
-          />
-          <div className="view-meta-tag mono-num">
-            {activeTalukLabel} · {variety}
+          <span className="kk-banner-eyebrow">
+            {lang === 'kn'
+              ? `ಮಾರುಕಟ್ಟೆ ಮತ್ತು ಲಾಭ · ${activeTalukLabel}`
+              : `Mandi & Profit · ${activeTalukLabel} · ${variety}`}
+          </span>
+          <h2 className="kk-banner-title">{t('market.title')}</h2>
+          <p className="kk-banner-desc">{t('market.subtitle')}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <ReadAloudButton
+              speakKey="market_msp_summary"
+              textEn={`${topYardEn}${realEn}`}
+              textKn={`${topYardKn}${realKn}`}
+            />
           </div>
         </div>
-      </div>
+        <div className="kk-banner-art">
+          <MandiMarketIllustration size={86} />
+        </div>
+      </section>
 
       {marketError && (
         <AlertBanner

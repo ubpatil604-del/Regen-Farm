@@ -6,6 +6,7 @@ import { useVoice } from '../context/VoiceContext';
 import {
   AssistantVoiceIllustration,
   BengalGramPodIllustration,
+  DroneSprayIllustration,
   FieldRecordIllustration,
   HarvestProfitIllustration,
   HelpDeskIllustration,
@@ -41,7 +42,12 @@ export function MoreSheet({ isOpen, onClose }) {
       Illustration: HarvestProfitIllustration,
     },
     {
-      to: '/app/overview#regen',
+      to: '/app/drone-booking',
+      label: isKn ? 'ಡ್ರೋನ್ ಬುಕಿಂಗ್' : 'Drone Booking',
+      Illustration: DroneSprayIllustration,
+    },
+    {
+      to: '/app/regenerative',
       label: isKn ? 'ಮಣ್ಣು ಪುನರುಜ್ಜೀವನ' : 'Regen Score',
       Illustration: SoilRootsIllustration,
     },

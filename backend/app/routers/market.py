@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Optional
+import time
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import TypeAdapter, ValidationError
 from supabase import Client
@@ -44,6 +45,29 @@ _BASE_LOADING_UNLOADING_INR_QTL = 45.0
 _TRANSPORT_INR_PER_QTL_KM = 3.5
 _HAMALI_WEIGHMENT_INR_QTL = 28.0
 _APMC_COMMISSION_RATE = 0.015
+
+# Short in-memory cache keyed by client instance so tab/variety switches stay fast without leaking across test DBs
+_PRICES_CACHE_TTL_SEC = 300.0
+_prices_cache: dict[int, tuple[float, list[APMCPriceRow]]] = {}
+
+
+def _load_apmc_prices_cached(db: Client) -> list[APMCPriceRow]:
+    key = id(db)
+    now = time.monotonic()
+    cached = _prices_cache.get(key)
+    if cached is not None and (now - cached[0]) < _PRICES_CACHE_TTL_SEC:
+        return cached[1]
+    try:
+        query = db.table("apmc_prices").select("*").order("recorded_date", desc=False)
+        res = query.execute()
+        rows = [APMCPriceRow.model_validate(r) for r in (res.data or [])]
+        _prices_cache[key] = (now, rows)
+        return rows
+    except Exception:
+        # Serve stale real Supabase snapshot if network blips instead of failing hard
+        if cached is not None:
+            return cached[1]
+        raise
 
 
 @router.get("/prices", response_model=MarketPricesResponse)
@@ -89,11 +113,8 @@ def get_market_prices(
         all_benchmarks=MSP_BENCHMARKS_INR_QTL,
     )
 
-    # Query all apmc_prices ordered chronologically so both filtered series & 5-APMC ledger work cleanly
-    query = db.table("apmc_prices").select("*").order("recorded_date", desc=False)
-    res = query.execute()
-    raw_rows = res.data or []
-    all_rows = [APMCPriceRow.model_validate(r) for r in raw_rows]
+    # Query all apmc_prices (cached briefly) so both filtered series & 5-APMC ledger work fast
+    all_rows = _load_apmc_prices_cached(db)
 
     series = [
         r

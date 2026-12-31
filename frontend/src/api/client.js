@@ -365,6 +365,11 @@ export function fetchSoilKnowledgeBase(options = {}) {
   return apiGet('/api/soil/knowledge-base', options);
 }
 
+export function fetchLiveRegenAssessment({ taluk = 'gadag', lang = 'en' } = {}, options = {}) {
+  const qs = `taluk=${encodeURIComponent(taluk)}&lang=${encodeURIComponent(lang)}`;
+  return apiGet(`/api/overview/regenerative-assessment?${qs}`, { timeoutMs: 25000, ...options });
+}
+
 export function analyzeSoilProfile(payload, options = {}) {
   return apiPost('/api/soil/analyze', payload, { timeoutMs: 15000, ...options });
 }

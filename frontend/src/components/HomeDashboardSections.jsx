@@ -6,6 +6,7 @@ import {
   AssistantVoiceIllustration,
   BengalGramPodIllustration,
   CropDiseaseIllustration,
+  DroneSprayIllustration,
   FarmerFieldIllustration,
   FarmingToolsIllustration,
   FieldRecordIllustration,
@@ -306,6 +307,11 @@ export function HomeQuickAccessGrid() {
       to: '/app/help-desk',
       label: isKn ? 'ರೈತ ಸಹಾಯ ಕೇಂದ್ರ' : 'Help Desk',
       Illustration: HelpDeskIllustration,
+    },
+    {
+      to: '/app/drone-booking',
+      label: isKn ? 'ಡ್ರೋನ್ ಬುಕಿಂಗ್' : 'Drone Booking Slot',
+      Illustration: DroneSprayIllustration,
     },
     {
       to: '/app/assistant',

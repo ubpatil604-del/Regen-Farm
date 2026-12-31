@@ -526,3 +526,37 @@ export function HelpDeskIllustration({ size = 48, className = '' }) {
     </svg>
   );
 }
+
+export function DroneSprayIllustration({ size = 48, className = '' }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="32" cy="32" r="28" fill="#EAF5E9" />
+      {/* Crop rows */}
+      <path d="M10 50Q22 44 32 48Q44 52 54 46" stroke="#438A52" strokeWidth="3" strokeLinecap="round" />
+      <path d="M14 55Q26 50 38 53Q46 55 52 52" stroke="#176B45" strokeWidth="2.5" strokeLinecap="round" />
+      {/* Spray mist cones */}
+      <path d="M22 30L14 45H26L22 30Z" fill="#63B3ED" fillOpacity="0.28" />
+      <path d="M42 30L38 45H50L42 30Z" fill="#63B3ED" fillOpacity="0.28" />
+      {/* Drone arms & rotors */}
+      <line x1="16" y1="22" x2="48" y2="22" stroke="#1D3026" strokeWidth="3" strokeLinecap="round" />
+      <rect x="10" y="16" width="12" height="3" rx="1.5" fill="#176B45" />
+      <rect x="42" y="16" width="12" height="3" rx="1.5" fill="#176B45" />
+      <line x1="16" y1="19" x2="16" y2="22" stroke="#1D3026" strokeWidth="2" />
+      <line x1="48" y1="19" x2="48" y2="22" stroke="#1D3026" strokeWidth="2" />
+      {/* Drone body + spray tank */}
+      <rect x="24" y="19" width="16" height="8" rx="4" fill="#176B45" />
+      <rect x="27" y="27" width="10" height="6" rx="2" fill="#F2B84B" />
+      <circle cx="32" cy="23" r="1.8" fill="#FFF8E7" />
+      {/* Nozzles */}
+      <circle cx="22" cy="28" r="1.5" fill="#1D3026" />
+      <circle cx="42" cy="28" r="1.5" fill="#1D3026" />
+    </svg>
+  );
+}

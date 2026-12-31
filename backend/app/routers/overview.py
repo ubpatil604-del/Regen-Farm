@@ -12,7 +12,10 @@ from app.schemas.common import MSP_BENCHMARKS_INR_QTL
 from app.schemas.overview import CalcareousRiskStatus, KPIItem, OverviewResponse
 from app.schemas.translate import SupportedLang
 from app.services.dataset_loader import get_dataset_context
-from app.services.regenerative_score import compute_taluk_baseline_score
+from app.services.regenerative_score import (
+    compute_live_regenerative_assessment,
+    compute_taluk_baseline_score,
+)
 from app.services.supabase_repo import (
     fetch_all_taluks,
     fetch_latest_apmc_price,
@@ -155,3 +158,21 @@ def get_overview(
         weather=weather,
     )
     return localize_overview(response, lang=lang, settings=get_settings())
+
+
+@router.get("/overview/regenerative-assessment")
+def get_live_regenerative_assessment(
+    taluk: str = Query(default="gadag", description="Gadag District taluk ID or name"),
+    lang: SupportedLang = Query(default="en", description="Display language: 'en' or 'kn'"),
+    db: Client = Depends(get_db),
+) -> dict:
+    """Compute a valid, evidence-driven 0-100 Regenerative Score from real scan, weather, mandi & logs."""
+    taluk_id = parse_taluk_or_422(taluk)
+    taluks = fetch_all_taluks(db)
+    selected = next((t for t in taluks if t.id == taluk_id), None)
+    if selected is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Taluk '{taluk_id}' missing from Supabase public.taluks.",
+        )
+    return compute_live_regenerative_assessment(db=db, taluk=selected, lang=lang)

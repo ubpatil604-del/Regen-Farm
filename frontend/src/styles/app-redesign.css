@@ -874,3 +874,356 @@ body {
   background-color: var(--primary-green) !important;
   color: #FFFFFF !important;
 }
+
+/* ==========================================================================
+   SoilTest-Matched Unified Design System (No Nested Scrollbars, Warm Cards)
+   ========================================================================== */
+.workbench-main {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.workbench-content {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 1180px;
+}
+
+.workbench-topbar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+.view-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.view-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.view-meta-tag {
+  background-color: var(--soft-mint) !important;
+  color: var(--primary-green) !important;
+  border: 1px solid #CBE3CA !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+}
+
+/* Remove inner nested scrollbar on all left rails (PlotAdvisory, DiseaseScreening, FieldLog) */
+.advisory-layout,
+.disease-layout,
+.logs-layout {
+  gap: 18px !important;
+}
+
+.advisory-rail {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--shadow-soft) !important;
+  overflow: hidden;
+}
+
+@media (min-width: 1100px) {
+  .advisory-rail--sticky {
+    position: sticky;
+    top: calc(var(--topbar-height) + 16px);
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+}
+
+.advisory-rail .section-card-header {
+  background-color: var(--warm-cream) !important;
+  border-bottom: 1px solid #EDE0BD !important;
+  padding: 14px 18px !important;
+}
+
+.advisory-form {
+  padding: 16px 18px !important;
+  gap: 14px !important;
+}
+
+.advisory-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.logs-summary-strip {
+  border-radius: 16px !important;
+  border: 1px solid #EDE0BD !important;
+  background-color: var(--warm-cream) !important;
+  box-shadow: var(--shadow-soft) !important;
+  overflow: hidden;
+}
+
+.logs-summary-strip .realization-cell {
+  background-color: transparent !important;
+}
+
+.kk-banner-card {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #176B45 0%, #1F7A4F 100%);
+  padding: 20px 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 6px 20px rgba(23, 107, 69, 0.14);
+}
+
+@media (max-width: 640px) {
+  .kk-banner-card {
+    grid-template-columns: 1fr;
+    padding: 18px 16px;
+  }
+  .kk-banner-art {
+    display: none;
+  }
+}
+
+.kk-banner-eyebrow {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #FFE49E;
+  margin-bottom: 6px;
+}
+
+.kk-banner-title {
+  margin: 0 0 6px;
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 800;
+}
+
+.kk-banner-cta {
+  border: none;
+  cursor: pointer;
+}
+
+.kk-banner-cta:hover {
+  filter: brightness(0.96);
+}
+
+.kk-quick-tile {
+  cursor: pointer;
+}
+
+.kk-quick-tile-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  line-height: 1.25;
+}
+
+.kk-tile-icon-ring {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #EAF5E9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ph-control-row {
+  gap: 10px !important;
+}
+
+.empty-state-box {
+  background-color: var(--warm-cream) !important;
+  border: 1px dashed #DFC991 !important;
+  border-radius: 16px !important;
+  padding: 20px !important;
+}
+
+.weather-telemetry-card {
+  border-radius: 16px !important;
+  border: 1px solid var(--border-hairline) !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+
+/* ==========================================================================
+   Guided Full-Width Agricultural Wizard (Farm Advisory — SoilTest Style)
+   ========================================================================== */
+.kk-wizard-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.kk-step-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.kk-step-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kk-step-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.kk-step-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+
+.kk-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .kk-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kk-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.kk-choice-grid--practices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .kk-choice-grid--practices {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kk-choice-tile {
+  min-height: 60px;
+  background-color: var(--warm-cream);
+  border: 1.5px solid #EDE0BD;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink-primary);
+  font-weight: 700;
+  font-size: 13.5px;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 100ms ease;
+}
+
+.kk-choice-tile:hover {
+  border-color: var(--leaf-green);
+  background-color: #F4F9F2;
+}
+
+.kk-choice-tile.is-selected {
+  background-color: var(--soft-mint);
+  border-color: var(--primary-green);
+  box-shadow: 0 0 0 1px var(--primary-green);
+}
+
+.kk-choice-tile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kk-choice-tile-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+.kk-choice-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #C8B78C;
+  background-color: #FFFFFF;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kk-choice-tile.is-selected .kk-choice-check {
+  background-color: var(--primary-green);
+  border-color: var(--primary-green);
+}
+
+.kk-ph-panel {
+  background-color: var(--warm-cream);
+  border: 1px solid #EDE0BD;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kk-step-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.kk-summary-chip-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kk-summary-chip {
+  background-color: var(--soft-mint);
+  color: var(--primary-green);
+  border: 1px solid #CBE3CA;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+}

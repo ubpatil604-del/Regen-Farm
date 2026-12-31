@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, ChevronDown, ChevronRight, Eye, EyeOff, RefreshCw, Upload } from 'lucide-react';
 import { analyzeDiseaseScan, fetchDiseaseScans } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
+import { CropDiseaseIllustration } from '../components/illustrations/AgriIllustrations';
 import { LiveCameraCapture } from '../components/LiveCameraCapture';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { ReadAloudButton } from '../components/voice/ReadAloudButton';
@@ -119,6 +120,7 @@ export function DiseaseScreening() {
 
   const fileInputRef = useRef(null);
   const [inputMode, setInputMode] = useState('upload');
+  const [activeTab, setActiveTab] = useState('scan'); // 'scan' | 'history' | 'guide'
   const [captureSource, setCaptureSource] = useState('upload');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -360,19 +362,50 @@ export function DiseaseScreening() {
 
   return (
     <div className="view-stack">
-      <div className="view-header-bar">
+      <section className="kk-banner-card">
         <div>
-          <h2 className="view-title">{t('disease.title')}</h2>
-          <div className="view-meta-line">{t('disease.subtitle')}</div>
+          <span className="kk-banner-eyebrow">
+            {lang === 'kn'
+              ? `ಕಡಲೆ ರೋಗ ತಪಾಸಣೆ · ${talukNameById(selectedTalukRecord.id)}`
+              : `Crop Disease Scanner · ${talukNameById(selectedTalukRecord.id)}`}
+          </span>
+          <h2 className="kk-banner-title">{t('disease.title')}</h2>
+          <p className="kk-banner-desc">{t('disease.subtitle')}</p>
         </div>
-        <div className="view-meta-tag mono-num">
-          {talukNameById(selectedTalukRecord.id)} · leaf-images
+        <div className="kk-banner-art">
+          <CropDiseaseIllustration size={86} />
         </div>
+      </section>
+
+      {/* Clean 3-Tab Pill Bar (SoilTest Style) */}
+      <div
+        className="kk-wizard-tabs"
+        role="tablist"
+        aria-label={lang === 'kn' ? 'ರೋಗ ತಪಾಸಣೆ ವಿಭಾಗಗಳು' : 'Disease Scanner Sections'}
+      >
+        {[
+          { id: 'scan', en: 'Scan Crop', kn: 'ಬೆಳೆ ಸ್ಕ್ಯಾನ್' },
+          { id: 'history', en: `Previous Scans (${historyScans.length})`, kn: `ಹಿಂದಿನ ತಪಾಸಣೆಗಳು (${historyScans.length})` },
+          { id: 'guide', en: 'Disease Guide', kn: 'ರೋಗಗಳ ಕೈಪಿಡಿ' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}
+            style={{ minHeight: 42, padding: '6px 14px', fontSize: 13, whiteSpace: 'nowrap' }}
+          >
+            {lang === 'kn' ? tab.kn : tab.en}
+          </button>
+        ))}
       </div>
 
-      <div className="disease-layout">
-        {/* Left Panel: Upload & Sample Bench (sticky on desktop) */}
-        <aside className="advisory-rail advisory-rail--sticky" aria-labelledby="upload-panel-heading">
+      {activeTab === 'scan' && (
+      <div className={scanResult || isAnalyzing || uploadError ? 'disease-layout' : 'kk-home-stack'}>
+        {/* Upload / Camera Card */}
+        <aside className={scanResult || isAnalyzing || uploadError ? 'advisory-rail advisory-rail--sticky' : 'kk-step-card'} aria-labelledby="upload-panel-heading">
           <div className="section-card-header">
             <h3 id="upload-panel-heading" className="section-card-title">
               {t('disease.uploadPanelTitle')}
@@ -502,56 +535,20 @@ export function DiseaseScreening() {
             {isAnalyzing && (
               <div
                 style={{
-                  fontSize: '12px',
-                  color: 'var(--series-blue)',
-                  borderLeft: '3px solid var(--series-blue)',
-                  paddingLeft: '8px',
+                  fontSize: '12.5px',
+                  color: 'var(--primary-green)',
+                  borderLeft: '3px solid var(--primary-green)',
+                  paddingLeft: '10px',
                 }}
               >
                 {t('disease.progressHint')}
               </div>
             )}
-
-            <div className="sample-bench">
-              <div>
-                <div className="form-label">{t('disease.sampleTitle')}</div>
-                <div style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
-                  {t('disease.sampleSub')}
-                </div>
-              </div>
-
-              <div className="sample-grid">
-                {REFERENCE_LEAF_SAMPLES.map((sample) => (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    disabled={isAnalyzing}
-                    className={`sample-btn ${
-                      activeSampleId === sample.id ? 'is-active' : ''
-                    }`}
-                    onClick={() => handleRunReferenceSample(sample.id)}
-                  >
-                    {t(sample.labelKey)}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                disabled={isAnalyzing}
-                className={`secondary-btn ${
-                  activeSampleId === 'non_bengalgram' ? 'is-active' : ''
-                }`}
-                style={{ width: '100%', justifyContent: 'center' }}
-                onClick={handleRunNonBengalGramSample}
-              >
-                {t('disease.sampleRejectBtn')}
-              </button>
-            </div>
           </div>
         </aside>
 
-        {/* Right Panel: Clinical Diagnostic Output */}
+        {/* Right Panel: Scan Output (only shown when analyzing, errored, or result ready) */}
+        {(scanResult || isAnalyzing || uploadError) && (
         <div className="advisory-workspace">
           {uploadError && (
             <AlertBanner
@@ -898,7 +895,7 @@ export function DiseaseScreening() {
                     </div>
                   )}
 
-                  <div style={{ marginTop: 8 }}>
+                  <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <Link
                       to={`/app/help-desk?source=disease&summary=${encodeURIComponent(
                         `Preliminary AI Screening: ${scanResult.predicted_class} (${(Number(scanResult.confidence) * 100).toFixed(0)}% confidence). Not yet expert-confirmed.`
@@ -907,6 +904,17 @@ export function DiseaseScreening() {
                       style={{ minHeight: 40, padding: '6px 12px', fontSize: 13 }}
                     >
                       <span>{lang === 'kn' ? 'ಬೆಳೆ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ' : 'Consult Crop Expert (KVK Hulkoti)'}</span>
+                    </Link>
+                    <Link
+                      to="/app/regenerative"
+                      className="btn-primary"
+                      style={{ minHeight: 40, padding: '6px 14px', fontSize: 13 }}
+                    >
+                      <span>
+                        {lang === 'kn'
+                          ? 'ಲೈವ್ ಪುನರುತ್ಪಾದಕ ಅಂಕ ನೋಡಿ →'
+                          : 'View Live Regen Score & Practices →'}
+                      </span>
                     </Link>
                   </div>
 
@@ -1256,60 +1264,58 @@ export function DiseaseScreening() {
             </section>
           )}
         </div>
+        )}
       </div>
+      )}
 
-      {/* Bottom Section 1: 4-Condition Clinical Comparison Matrix */}
-      <section className="section-card" aria-labelledby="matrix-heading">
-        <div className="section-card-header">
-          <div>
-            <h3 id="matrix-heading" className="section-card-title">
-              {t('disease.matrixTitle')}
-            </h3>
-            <div className="section-card-sub">{t('disease.matrixSub')}</div>
-          </div>
+      {/* Clean Tab 2: Bengal Gram Disease Guide (2-column warm cream cards, no table overflow) */}
+      {activeTab === 'guide' && (
+      <section className="kk-step-card" aria-labelledby="matrix-heading">
+        <div>
+          <h3 id="matrix-heading" className="kk-step-title">
+            {t('disease.matrixTitle')}
+          </h3>
+          <p className="kk-step-sub">{t('disease.matrixSub')}</p>
         </div>
 
-        <div className="table-scroll-hint" aria-hidden="true">
-          {t('overview.scrollTableHint')}
-        </div>
-        <div className="table-scroll">
-          <table className="data-table data-table--sticky-col">
-            <thead>
-              <tr>
-                <th>{t('disease.colCondition')}</th>
-                <th>{t('disease.colSymptoms')}</th>
-                <th>{t('disease.colDas')}</th>
-                <th>{t('disease.colTrigger')}</th>
-                <th>{t('disease.colPrevention')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CONDITION_MATRIX_KEYS.map((row) => {
-                const isMatched =
-                  scanResult && scanResult.predicted_class === row.condition;
-                return (
-                  <tr
-                    key={row.condition}
-                    className={isMatched ? 'is-selected' : undefined}
-                  >
-                    <td>
-                      <strong>{formatDiseaseClass(row.condition, t)}</strong>
-                    </td>
-                    <td>{t(`matrix.${row.keyPrefix}Symptoms`)}</td>
-                    <td className="mono-num" style={{ whiteSpace: 'nowrap' }}>
-                      {t(`matrix.${row.keyPrefix}Das`)}
-                    </td>
-                    <td>{t(`matrix.${row.keyPrefix}Trigger`)}</td>
-                    <td>{t(`matrix.${row.keyPrefix}Prevention`)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="kk-form-grid-2">
+          {CONDITION_MATRIX_KEYS.map((row) => {
+            const isMatched = scanResult && scanResult.predicted_class === row.condition;
+            return (
+              <article
+                key={row.condition}
+                className="kk-ph-panel"
+                style={{
+                  borderColor: isMatched ? 'var(--primary-green)' : '#EDE0BD',
+                  backgroundColor: isMatched ? 'var(--soft-mint)' : 'var(--warm-cream)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: 15, color: 'var(--ink-primary)' }}>
+                    {formatDiseaseClass(row.condition, t)}
+                  </strong>
+                  <span className="kk-summary-chip mono-num">
+                    {t(`matrix.${row.keyPrefix}Das`)}
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-primary)', lineHeight: 1.45 }}>
+                  {t(`matrix.${row.keyPrefix}Symptoms`)}
+                </p>
+                <div style={{ fontSize: 12.5, color: 'var(--ink-secondary)', lineHeight: 1.4 }}>
+                  <strong>{t('disease.colTrigger')}:</strong> {t(`matrix.${row.keyPrefix}Trigger`)}
+                </div>
+                <div style={{ fontSize: 12.5, color: 'var(--primary-green)', lineHeight: 1.4 }}>
+                  <strong>{t('disease.colPrevention')}:</strong> {t(`matrix.${row.keyPrefix}Prevention`)}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
+      )}
 
-      {/* Bottom Section 2: Recent Scans Ledger (Supabase leaf_scans) */}
+      {/* Clean Tab 3: Previous Scans */}
+      {activeTab === 'history' && (
       <section className="section-card" aria-labelledby="scan-history-heading">
         <div className="section-card-header">
           <div>
@@ -1431,6 +1437,7 @@ export function DiseaseScreening() {
           </>
         )}
       </section>
+      )}
     </div>
   );
 }

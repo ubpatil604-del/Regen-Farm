@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, ClipboardCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Droplets, Sprout } from 'lucide-react';
 import { generateAdvisory, toggleAdvisoryKvkReview } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
+import {
+  BengalGramPodIllustration,
+  HelpDeskIllustration,
+  SoilRootsIllustration,
+} from '../components/illustrations/AgriIllustrations';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { ReadAloudButton } from '../components/voice/ReadAloudButton';
 import { WeatherTelemetryCard } from '../components/WeatherTelemetryCard';
@@ -79,6 +85,7 @@ export function PlotAdvisory() {
   const [activeStageIdx, setActiveStageIdx] = useState(0);
   const [showAlternative, setShowAlternative] = useState(false);
   const [isUpdatingKvk, setIsUpdatingKvk] = useState(false);
+  const [step, setStep] = useState('details'); // 'details' | 'soil' | 'practices' | 'result'
 
   const advisoryResult = advisoryByLang[lang] || advisoryByLang.en || null;
   const { activeSpeakKey, activeStepId } = useVoice();
@@ -228,6 +235,7 @@ export function PlotAdvisory() {
       setAdvisoryByLang({ [lang]: data });
       setActiveStageIdx(0);
       setShowAlternative(false);
+      setStep('result');
     } catch (err) {
       setSubmitError(err?.message || 'Failed to generate advisory.');
     } finally {
@@ -272,89 +280,323 @@ export function PlotAdvisory() {
       ? advisoryResult.rabi_calendar[activeStageIdx]
       : null;
 
+  const isKn = lang === 'kn';
+  const wizardTabs = [
+    { id: 'details', en: '1. Farm Details', kn: '1. ಹೊಲದ ವಿವರ', disabled: false },
+    { id: 'soil', en: '2. Soil & Water', kn: '2. ಮಣ್ಣು & ನೀರು', disabled: false },
+    { id: 'practices', en: '3. Farming Practices', kn: '3. ಕೃಷಿ ಪದ್ಧತಿಗಳು', disabled: false },
+    { id: 'result', en: '4. My Advice', kn: '4. ನನ್ನ ಸಲಹೆ', disabled: !advisoryResult && !isSubmitting },
+  ];
+
+  const waterOptions = [
+    {
+      id: 'rainfed_residual',
+      label: t('advisory.waterRainfed'),
+      sub: isKn ? 'ಮಳೆ ಆಧಾರಿತ ಉಳಿದ ತೇವಾಂಶ' : 'Best for black cotton soils',
+    },
+    {
+      id: 'protective_borewell',
+      label: t('advisory.waterBorewell'),
+      sub: isKn ? '1-2 ರಕ್ಷಣಾತ್ಮಕ ನೀರಾವರಿ' : '1–2 critical-stage irrigations',
+    },
+    {
+      id: 'drip',
+      label: t('advisory.waterDrip'),
+      sub: isKn ? 'ಹನಿ ನೀರಾವರಿ ವ್ಯವಸ್ಥೆ' : 'Controlled root-zone moisture',
+    },
+  ];
+
+  const practiceOptions = [
+    {
+      key: 'organic_amendment_applied',
+      title: t('advisory.pracOrganic'),
+      sub: isKn ? 'ಮಣ್ಣಿನ ಸಾವಯವ ಶಕ್ತಿ ಹೆಚ್ಚಳ' : 'Boosts soil carbon & microbes',
+    },
+    {
+      key: 'residue_mulch_retained',
+      title: t('advisory.pracMulch'),
+      sub: isKn ? 'ತೇವಾಂಶ ಉಳಿತಾಯಕ್ಕೆ ಸಹಾಯಕ' : 'Retains residual Rabi moisture',
+    },
+    {
+      key: 'seed_treated_trichoderma',
+      title: t('advisory.pracTrichoderma'),
+      sub: isKn ? 'ಸೊರಗು ರೋಗ ತಡೆ ಮತ್ತು ಬೇರು ಗಂಟು' : 'Protects roots & aids nitrogen',
+    },
+    {
+      key: 'soil_test_based_fertilizer',
+      title: t('advisory.pracSoilTest'),
+      sub: isKn ? 'ಖರ್ಚು ಕಡಿಮೆ, ಸಮತೋಲಿತ ಪೋಷಣೆ' : 'Avoids excess urea / saves cost',
+    },
+  ];
+
+  const phStatusLabel = !Number.isFinite(numericPh)
+    ? '—'
+    : numericPh < 6.0
+    ? isKn ? 'ಆಮ್ಲೀಯ (ಕಡಿಮೆ pH)' : 'Acidic (Below 6.0)'
+    : numericPh <= 7.5
+    ? isKn ? 'ಕಡಲೆಗೆ ಸೂಕ್ತ pH' : 'Ideal for Bengal Gram'
+    : numericPh <= 7.8
+    ? isKn ? 'ಸ್ವಲ್ಪ ಕ್ಷಾರೀಯ' : 'Mildly Alkaline'
+    : isKn ? 'ಹೆಚ್ಚು ಕ್ಷಾರೀಯ (Fe/Zn ಗಮನ)' : 'High Alkalinity (Watch Fe/Zn)';
+
   return (
     <div className="view-stack">
-      <div className="view-header-bar">
-        <div>
-          <h2 className="view-title">{t('advisory.title')}</h2>
-          <div className="view-meta-line">{t('advisory.subtitle')}</div>
-        </div>
-        <div className="view-meta-tag mono-num">
-          {activeTalukLabel} · pH {Number.isFinite(numericPh) ? numericPh.toFixed(1) : '—'}
-        </div>
+      {/* Top Guided Step Tabs — Identical to SoilTest */}
+      <div
+        className="kk-wizard-tabs"
+        role="tablist"
+        aria-label={isKn ? 'ಬೆಳೆ ಸಲಹಾ ಹಂತಗಳು' : 'Farm Advisory Steps'}
+      >
+        {wizardTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={step === tab.id}
+            disabled={tab.disabled}
+            onClick={() => setStep(tab.id)}
+            className={step === tab.id ? 'btn-primary' : 'btn-secondary'}
+            style={{
+              minHeight: 42,
+              padding: '6px 14px',
+              fontSize: 13,
+              whiteSpace: 'nowrap',
+              opacity: tab.disabled ? 0.45 : 1,
+            }}
+          >
+            {isKn ? tab.kn : tab.en}
+          </button>
+        ))}
       </div>
 
-      <div className="advisory-layout">
-        {/* Left Fixed 340px Configuration Rail (sticky on desktop) */}
-        <aside className="advisory-rail advisory-rail--sticky" aria-label={t('advisory.formHeader')}>
-          <div className="section-card-header">
-            <h3 className="section-card-title">{t('advisory.formHeader')}</h3>
-            <span className="mono-num" style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
-              Cicer arietinum
+      {/* SoilTest-matched Forest Green Hero Banner */}
+      <section className="kk-banner-card">
+        <div>
+          <span className="kk-banner-eyebrow">
+            {isKn ? 'ಕಡಲೆ ಬೆಳೆ ಸಲಹೆ · ಗದಗ' : 'Personalized Crop Advisory · Gadag'}
+          </span>
+          <h2 className="kk-banner-title">{t('advisory.title')}</h2>
+          <p className="kk-banner-desc">{t('advisory.subtitle')}</p>
+          <div className="kk-summary-chip-row" style={{ marginBottom: 12 }}>
+            <span
+              className="kk-summary-chip"
+              style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.28)' }}
+            >
+              {activeTalukLabel}
+            </span>
+            <span
+              className="kk-summary-chip"
+              style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.28)' }}
+            >
+              {form.variety}
+            </span>
+            <span
+              className="kk-summary-chip"
+              style={{ backgroundColor: 'rgba(255,255,255,0.16)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.28)' }}
+            >
+              pH {Number.isFinite(numericPh) ? numericPh.toFixed(1) : '—'}
             </span>
           </div>
+          <button
+            type="button"
+            className="kk-banner-cta"
+            onClick={() => setStep(step === 'result' ? 'details' : 'practices')}
+          >
+            <span>
+              {step === 'result'
+                ? isKn ? 'ಹೊಲದ ವಿವರ ಬದಲಾಯಿಸಿ' : 'Edit Farm Details'
+                : t('advisory.submitBtn')}
+            </span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="kk-banner-art">
+          <BengalGramPodIllustration size={88} />
+        </div>
+      </section>
 
-          <form className="advisory-form" onSubmit={handleSubmit} noValidate>
-            <div className="form-field">
-              <label htmlFor="plot-farmer" className="form-label">
-                <span>{t('advisory.farmerName')}</span>
-              </label>
-              <input
-                id="plot-farmer"
-                type="text"
-                className={`form-input ${errors.farmer_name ? 'form-input--error' : ''}`}
-                placeholder={t('advisory.farmerPlaceholder')}
-                value={form.farmer_name}
-                onChange={(e) => {
-                  setForm((prev) => ({ ...prev, farmer_name: e.target.value }));
-                  setErrors((prev) => ({ ...prev, farmer_name: undefined }));
-                }}
-              />
-              {errors.farmer_name && (
-                <span className="field-error">{errors.farmer_name}</span>
-              )}
+      {submitError && (
+        <AlertBanner
+          severity="alert"
+          title={t('alerts.advisoryErrorTitle')}
+          message={submitError}
+          actionLabel={t('alerts.retry')}
+          onAction={() => handleSubmit({ preventDefault: () => {} })}
+          dismissLabel={t('alerts.dismiss')}
+          onDismiss={() => setSubmitError('')}
+        />
+      )}
+
+      {/* Full-Width Guided Form (Zero Empty Space, Zero Nested Scrollbars) */}
+      <form onSubmit={handleSubmit} noValidate>
+        {step === 'details' && (
+          <div className="kk-home-stack">
+            <section className="kk-step-card">
+              <div className="kk-step-head">
+                <div>
+                  <h3 className="kk-step-title">
+                    {isKn ? 'ಹಂತ 1: ನಿಮ್ಮ ಹೊಲದ ಮೂಲ ವಿವರ' : 'Step 1: Tell Us About Your Farm'}
+                  </h3>
+                  <p className="kk-step-sub">
+                    {isKn
+                      ? 'ನಿಮ್ಮ ತಾಲೂಕು, ವಿಸ್ತೀರ್ಣ ಮತ್ತು ಕಡಲೆ ತಳಿಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.'
+                      : 'Choose your taluk, plot size, previous crop, and Bengal gram variety.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="kk-form-grid-2">
+                <div className="form-field">
+                  <label htmlFor="plot-farmer" className="form-label">
+                    <span>{t('advisory.farmerName')}</span>
+                  </label>
+                  <input
+                    id="plot-farmer"
+                    type="text"
+                    className={`form-input ${errors.farmer_name ? 'form-input--error' : ''}`}
+                    placeholder={t('advisory.farmerPlaceholder')}
+                    value={form.farmer_name}
+                    onChange={(e) => {
+                      setForm((prev) => ({ ...prev, farmer_name: e.target.value }));
+                      setErrors((prev) => ({ ...prev, farmer_name: undefined }));
+                    }}
+                  />
+                  {errors.farmer_name && (
+                    <span className="field-error">{errors.farmer_name}</span>
+                  )}
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="plot-taluk" className="form-label">
+                    <span>{t('advisory.taluk')}</span>
+                  </label>
+                  <select
+                    id="plot-taluk"
+                    className="form-select"
+                    value={form.taluk_id}
+                    onChange={(e) => handleTalukSelect(e.target.value)}
+                  >
+                    {taluksList.map((taluk) => (
+                      <option key={taluk.id} value={taluk.id}>
+                        {isKn ? taluk.name_kn : taluk.name_en} (pH{' '}
+                        {Number(taluk.default_ph).toFixed(1)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="plot-acreage" className="form-label">
+                    <span>{t('advisory.acreage')}</span>
+                  </label>
+                  <input
+                    id="plot-acreage"
+                    type="number"
+                    min="0.1"
+                    max="500"
+                    step="0.1"
+                    className={`form-input mono-num ${errors.acreage ? 'form-input--error' : ''}`}
+                    value={form.acreage}
+                    onChange={(e) => {
+                      setForm((prev) => ({ ...prev, acreage: e.target.value }));
+                      setErrors((prev) => ({ ...prev, acreage: undefined }));
+                    }}
+                  />
+                  {errors.acreage && (
+                    <span className="field-error">{errors.acreage}</span>
+                  )}
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="plot-prev-crop" className="form-label">
+                    <span>{t('advisory.previousCrop')}</span>
+                  </label>
+                  <select
+                    id="plot-prev-crop"
+                    className="form-select"
+                    value={form.previous_crop}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, previous_crop: e.target.value }))
+                    }
+                  >
+                    {PREVIOUS_CROPS.map((crop) => (
+                      <option key={crop} value={crop}>
+                        {formatCropLabel(crop, t)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-field">
+                <span className="form-label" style={{ marginBottom: 4 }}>
+                  {t('advisory.variety')}
+                </span>
+                <div className="kk-choice-grid" role="radiogroup" aria-label={t('advisory.variety')}>
+                  {VARIETIES.map((v) => {
+                    const selected = form.variety === v;
+                    return (
+                      <button
+                        key={v}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={`kk-choice-tile ${selected ? 'is-selected' : ''}`}
+                        onClick={() => setForm((prev) => ({ ...prev, variety: v }))}
+                      >
+                        <Sprout size={20} color="#176B45" aria-hidden="true" />
+                        <span>{v}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="kk-step-footer">
+                <span className="kk-choice-tile-sub">
+                  {isKn ? 'ಹಂತ 1 / 3' : 'Step 1 of 3'}
+                </span>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setStep('soil')}
+                >
+                  <span>{isKn ? 'ಮುಂದೆ: ಮಣ್ಣು & ನೀರು' : 'Next: Soil & Water'}</span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </div>
+            </section>
+
+            <WeatherTelemetryCard
+              compact
+              weather={preSubmitWeather}
+              talukLabel={activeTalukLabel}
+              isLoading={isLoadingWeather || (isLoadingOverview && !matchesOverviewTaluk)}
+              onRefresh={() => refreshWeather(form.taluk_id)}
+            />
+          </div>
+        )}
+
+        {step === 'soil' && (
+          <section className="kk-step-card" id="soil">
+            <div className="kk-step-head">
+              <div>
+                <h3 className="kk-step-title">
+                  {isKn ? 'ಹಂತ 2: ಮಣ್ಣಿನ ಗುಣಮಟ್ಟ ಮತ್ತು ನೀರು' : 'Step 2: Soil Condition & Water Source'}
+                </h3>
+                <p className="kk-step-sub">
+                  {isKn
+                    ? 'ನಿಮ್ಮ ಮಣ್ಣು ಪರೀಕ್ಷೆ pH ಮೌಲ್ಯ ಮತ್ತು ನೀರಾವರಿ ಮೂಲವನ್ನು ಹೊಂದಿಸಿ.'
+                    : 'Set your soil type, measured pH, and how your crop gets water.'}
+                </p>
+              </div>
+              <Link to="/app/soil-test" className="btn-secondary" style={{ minHeight: 40, fontSize: 13 }}>
+                <SoilRootsIllustration size={20} />
+                <span>{isKn ? 'SHC ವರದಿ ಇದೆಯೇ?' : 'Have a Soil Card?'}</span>
+              </Link>
             </div>
 
             <div className="form-field">
-              <label htmlFor="plot-taluk" className="form-label">
-                <span>{t('advisory.taluk')}</span>
-              </label>
-              <select
-                id="plot-taluk"
-                className="form-select"
-                value={form.taluk_id}
-                onChange={(e) => handleTalukSelect(e.target.value)}
-              >
-                {taluksList.map((taluk) => (
-                  <option key={taluk.id} value={taluk.id}>
-                    {lang === 'kn' ? taluk.name_kn : taluk.name_en} (pH{' '}
-                    {Number(taluk.default_ph).toFixed(1)})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="plot-variety" className="form-label">
-                <span>{t('advisory.variety')}</span>
-              </label>
-              <select
-                id="plot-variety"
-                className="form-select"
-                value={form.variety}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, variety: e.target.value }))
-                }
-              >
-                {VARIETIES.map((v) => (
-                  <option key={v} value={v}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div id="soil" className="form-field">
               <label htmlFor="plot-soil-type" className="form-label">
                 <span>{t('advisory.soilType')}</span>
               </label>
@@ -379,19 +621,23 @@ export function PlotAdvisory() {
               </select>
             </div>
 
-            {/* Soil pH numeric input + synchronized range slider */}
-            <div className="form-field">
-              <label htmlFor="plot-ph-number" className="form-label">
-                <span>{t('advisory.soilPh')}</span>
+            <div className="kk-ph-panel">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <label htmlFor="plot-ph-number" className="form-label" style={{ margin: 0 }}>
+                  <span>{t('advisory.soilPh')}</span>
+                </label>
                 <span
-                  className="mono-num"
+                  className="kk-summary-chip"
                   style={{
-                    color: isFormCalcareous ? 'var(--alert-red)' : 'var(--accent-green)',
+                    backgroundColor: isFormCalcareous ? '#FDECEC' : '#EAF5E9',
+                    color: isFormCalcareous ? '#9E2A2B' : '#176B45',
+                    borderColor: isFormCalcareous ? '#F5C2C2' : '#CBE3CA',
                   }}
                 >
-                  {Number.isFinite(numericPh) ? numericPh.toFixed(1) : '—'}
+                  {phStatusLabel}
                 </span>
-              </label>
+              </div>
+
               <div className="ph-control-row">
                 <input
                   id="plot-ph-number"
@@ -399,9 +645,7 @@ export function PlotAdvisory() {
                   min="4.5"
                   max="9.5"
                   step="0.1"
-                  className={`form-input mono-num ${
-                    errors.soil_ph ? 'form-input--error' : ''
-                  }`}
+                  className={`form-input mono-num ${errors.soil_ph ? 'form-input--error' : ''}`}
                   value={form.soil_ph}
                   onChange={(e) => handlePhChange(e.target.value)}
                 />
@@ -428,176 +672,132 @@ export function PlotAdvisory() {
               </div>
               <div className="ph-band-legend mono-num">
                 <span>4.5</span>
-                <span style={{ color: 'var(--accent-green)' }}>
-                  {t('advisory.phBandOptimal')}
-                </span>
-                <span style={{ color: 'var(--alert-red)' }}>
-                  {t('advisory.phBandAlert')}
-                </span>
+                <span style={{ color: 'var(--accent-green)' }}>{t('advisory.phBandOptimal')}</span>
+                <span style={{ color: 'var(--alert-red)' }}>{t('advisory.phBandAlert')}</span>
               </div>
               {errors.soil_ph && <span className="field-error">{errors.soil_ph}</span>}
             </div>
 
-            <div className="form-field">
-              <label htmlFor="plot-acreage" className="form-label">
-                <span>{t('advisory.acreage')}</span>
-              </label>
-              <input
-                id="plot-acreage"
-                type="number"
-                min="0.1"
-                max="500"
-                step="0.1"
-                className={`form-input mono-num ${
-                  errors.acreage ? 'form-input--error' : ''
-                }`}
-                value={form.acreage}
-                onChange={(e) => {
-                  setForm((prev) => ({ ...prev, acreage: e.target.value }));
-                  setErrors((prev) => ({ ...prev, acreage: undefined }));
-                }}
+            {isFormCalcareous && (
+              <AlertBanner
+                severity="alert"
+                title={t('alerts.calcareousTitle', { ph: numericPh.toFixed(1) })}
+                message={t('alerts.calcareousBody', { taluk: activeTalukLabel })}
               />
-              {errors.acreage && <span className="field-error">{errors.acreage}</span>}
-            </div>
+            )}
 
             <div className="form-field">
-              <label htmlFor="plot-water" className="form-label">
-                <span>{t('advisory.waterSource')}</span>
-              </label>
-              <select
-                id="plot-water"
-                className="form-select"
-                value={form.water_source}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, water_source: e.target.value }))
-                }
-              >
-                <option value="rainfed_residual">{t('advisory.waterRainfed')}</option>
-                <option value="protective_borewell">{t('advisory.waterBorewell')}</option>
-                <option value="drip">{t('advisory.waterDrip')}</option>
-              </select>
+              <span className="form-label" style={{ marginBottom: 4 }}>
+                {t('advisory.waterSource')}
+              </span>
+              <div className="kk-choice-grid" role="radiogroup" aria-label={t('advisory.waterSource')}>
+                {waterOptions.map((opt) => {
+                  const selected = form.water_source === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`kk-choice-tile ${selected ? 'is-selected' : ''}`}
+                      onClick={() => setForm((prev) => ({ ...prev, water_source: opt.id }))}
+                    >
+                      <Droplets size={22} color="#176B45" aria-hidden="true" />
+                      <span className="kk-choice-tile-meta">
+                        <span>{opt.label}</span>
+                        <span className="kk-choice-tile-sub">{opt.sub}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="form-field">
-              <label htmlFor="plot-prev-crop" className="form-label">
-                <span>{t('advisory.previousCrop')}</span>
-              </label>
-              <select
-                id="plot-prev-crop"
-                className="form-select"
-                value={form.previous_crop}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, previous_crop: e.target.value }))
-                }
-              >
-                {PREVIOUS_CROPS.map((crop) => (
-                  <option key={crop} value={crop}>
-                    {formatCropLabel(crop, t)}
-                  </option>
-                ))}
-              </select>
+            <div className="kk-step-footer">
+              <button type="button" className="btn-secondary" onClick={() => setStep('details')}>
+                <ChevronLeft size={18} aria-hidden="true" />
+                <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
+              </button>
+              <button type="button" className="btn-primary" onClick={() => setStep('practices')}>
+                <span>{isKn ? 'ಮುಂದೆ: ಕೃಷಿ ಪದ್ಧತಿಗಳು' : 'Next: Practices'}</span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+
+        {step === 'practices' && (
+          <section className="kk-step-card">
+            <div className="kk-step-head">
+              <div>
+                <h3 className="kk-step-title">
+                  {isKn ? 'ಹಂತ 3: ನಿಮ್ಮ ಈಗಿನ ಕೃಷಿ ಪದ್ಧತಿಗಳು' : 'Step 3: Current Farming Practices'}
+                </h3>
+                <p className="kk-step-sub">
+                  {isKn
+                    ? 'ನೀವು ಈಗಾಗಲೇ ಅನುಸರಿಸುತ್ತಿರುವ ಪದ್ಧತಿಗಳನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.'
+                    : 'Tap the practices you already follow so your advice fits your field.'}
+                </p>
+              </div>
             </div>
 
-            <div className="checkbox-stack">
-              <span className="form-label">{t('advisory.practicesHeader')}</span>
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={form.organic_amendment_applied}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      organic_amendment_applied: e.target.checked,
-                    }))
-                  }
-                />
-                <span>{t('advisory.pracOrganic')}</span>
-              </label>
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={form.residue_mulch_retained}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      residue_mulch_retained: e.target.checked,
-                    }))
-                  }
-                />
-                <span>{t('advisory.pracMulch')}</span>
-              </label>
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={form.seed_treated_trichoderma}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      seed_treated_trichoderma: e.target.checked,
-                    }))
-                  }
-                />
-                <span>{t('advisory.pracTrichoderma')}</span>
-              </label>
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={form.soil_test_based_fertilizer}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      soil_test_based_fertilizer: e.target.checked,
-                    }))
-                  }
-                />
-                <span>{t('advisory.pracSoilTest')}</span>
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              className="primary-btn"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? t('advisory.submittingBtn') : t('advisory.submitBtn')}
-            </button>
-          </form>
-        </aside>
-
-        {/* Right Fluid Clinical Advisory Workspace */}
-        <div className="advisory-workspace">
-          {submitError && (
-            <AlertBanner
-              severity="alert"
-              title={t('alerts.advisoryErrorTitle')}
-              message={submitError}
-              actionLabel={t('alerts.retry')}
-              onAction={() => handleSubmit({ preventDefault: () => {} })}
-              dismissLabel={t('alerts.dismiss')}
-              onDismiss={() => setSubmitError('')}
-            />
-          )}
-
-          {isFormCalcareous && !advisoryResult && (
-            <AlertBanner
-              severity="alert"
-              title={t('alerts.calcareousTitle', { ph: numericPh.toFixed(1) })}
-              message={t('alerts.calcareousBody', {
-                taluk: activeTalukLabel,
+            <div className="kk-choice-grid--practices">
+              {practiceOptions.map((item) => {
+                const checked = Boolean(form[item.key]);
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={checked}
+                    className={`kk-choice-tile ${checked ? 'is-selected' : ''}`}
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
+                    }
+                  >
+                    <span className="kk-choice-check" aria-hidden="true">
+                      {checked && <Check size={14} strokeWidth={3} />}
+                    </span>
+                    <span className="kk-choice-tile-meta">
+                      <span>{item.title}</span>
+                      <span className="kk-choice-tile-sub">{item.sub}</span>
+                    </span>
+                  </button>
+                );
               })}
-            />
-          )}
+            </div>
 
-          {!advisoryResult && !isSubmitting && (
-            <WeatherTelemetryCard
-              compact
-              weather={preSubmitWeather}
-              talukLabel={activeTalukLabel}
-              isLoading={isLoadingWeather || (isLoadingOverview && !matchesOverviewTaluk)}
-              onRefresh={() => refreshWeather(form.taluk_id)}
-            />
-          )}
+            <div className="kk-ph-panel" style={{ gap: 8 }}>
+              <strong style={{ fontSize: 13.5, color: 'var(--ink-primary)' }}>
+                {isKn ? 'ನಿಮ್ಮ ಆಯ್ಕೆಯ ಸಾರಾಂಶ' : 'Your Farm Snapshot'}
+              </strong>
+              <div className="kk-summary-chip-row">
+                <span className="kk-summary-chip">{form.farmer_name || '—'}</span>
+                <span className="kk-summary-chip">{activeTalukLabel}</span>
+                <span className="kk-summary-chip">{form.variety}</span>
+                <span className="kk-summary-chip">{form.acreage} ac</span>
+                <span className="kk-summary-chip">pH {Number.isFinite(numericPh) ? numericPh.toFixed(1) : '—'}</span>
+                <span className="kk-summary-chip">{formatCropLabel(form.previous_crop, t)}</span>
+              </div>
+            </div>
 
+            <div className="kk-step-footer">
+              <button type="button" className="btn-secondary" onClick={() => setStep('soil')}>
+                <ChevronLeft size={18} aria-hidden="true" />
+                <span>{isKn ? 'ಹಿಂದೆ' : 'Back'}</span>
+              </button>
+              <button type="submit" className="btn-primary" disabled={isSubmitting}>
+                <span>{isSubmitting ? t('advisory.submittingBtn') : t('advisory.submitBtn')}</span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+      </form>
+
+      {/* Step 4 — Full-Width Advisory Output */}
+      {step === 'result' && (
+        <div className="advisory-workspace">
           {isSubmitting ? (
             <section className="section-card">
               <div className="section-card-header">
@@ -606,17 +806,14 @@ export function PlotAdvisory() {
               <LoadingSkeleton rows={6} label="Generating advisory" />
             </section>
           ) : !advisoryResult ? (
-            <section className="section-card">
-              <div className="section-card-header">
-                <h3 className="section-card-title">{t('advisory.briefTitle')}</h3>
-              </div>
-              <div className="section-card-body">
-                <p style={{ margin: '0 0 8px', fontWeight: 600 }}>
-                  {t('advisory.emptyTitle')}
-                </p>
-                <p style={{ margin: 0, color: 'var(--ink-secondary)', fontSize: '13px' }}>
-                  {t('advisory.emptyBody')}
-                </p>
+            <section className="kk-step-card">
+              <h3 className="kk-step-title">{t('advisory.emptyTitle')}</h3>
+              <p className="kk-step-sub">{t('advisory.emptyBody')}</p>
+              <div>
+                <button type="button" className="btn-primary" onClick={() => setStep('details')}>
+                  <span>{isKn ? 'ಹೊಲದ ವಿವರ ಭರ್ತಿ ಮಾಡಿ' : 'Start Farm Details'}</span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
               </div>
             </section>
           ) : (
@@ -919,6 +1116,45 @@ export function PlotAdvisory() {
             </>
           )}
         </div>
+      )}
+
+      {/* Compact Quick Links Footer (SoilTest Style) */}
+      <div className="kk-quick-grid">
+        <Link to="/app/soil-test" className="kk-quick-tile">
+          <span className="kk-tile-icon-ring">
+            <SoilRootsIllustration size={30} />
+          </span>
+          <span className="kk-quick-tile-label">
+            {isKn ? 'ಮಣ್ಣು ಪರೀಕ್ಷೆ' : 'SoilTest & Nutrition'}
+          </span>
+          <span className="kk-quick-tile-sub">
+            {`${activeTalukLabel} · pH ${Number.isFinite(numericPh) ? numericPh.toFixed(1) : '—'}`}
+          </span>
+        </Link>
+
+        <Link to="/app/lifecycle" className="kk-quick-tile">
+          <span className="kk-tile-icon-ring">
+            <BengalGramPodIllustration size={30} />
+          </span>
+          <span className="kk-quick-tile-label">
+            {isKn ? 'ಬೆಳೆ ಬೆಳವಣಿಗೆ' : 'My Crop Journey'}
+          </span>
+          <span className="kk-quick-tile-sub">
+            {isKn ? '9 ಹಂತಗಳ ಮಾರ್ಗದರ್ಶನ' : '9-stage Rabi timeline'}
+          </span>
+        </Link>
+
+        <Link to="/app/help-desk" className="kk-quick-tile">
+          <span className="kk-tile-icon-ring">
+            <HelpDeskIllustration size={30} />
+          </span>
+          <span className="kk-quick-tile-label">
+            {isKn ? 'ರೈತ ಸಹಾಯ ಕೇಂದ್ರ' : 'KVK Help Desk'}
+          </span>
+          <span className="kk-quick-tile-sub">
+            {isKn ? 'ತಜ್ಞರನ್ನು ಕೇಳಿ' : 'Ask Hulkoti experts'}
+          </span>
+        </Link>
       </div>
     </div>
   );

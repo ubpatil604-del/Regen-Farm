@@ -6,6 +6,7 @@ import {
   fetchFieldLogs,
 } from '../api/client';
 import { AlertBanner } from '../components/AlertBanner';
+import { FieldRecordIllustration } from '../components/illustrations/AgriIllustrations';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { useApp } from '../context/AppContext';
 import { useVoice } from '../context/VoiceContext';
@@ -221,15 +222,18 @@ export function FieldLog() {
 
   return (
     <div className="view-stack">
-      <div className="view-header-bar">
+      <section className="kk-banner-card">
         <div>
-          <h2 className="view-title">{t('logs.title')}</h2>
-          <div className="view-meta-line">{t('logs.subtitle')}</div>
+          <span className="kk-banner-eyebrow">
+            {`${talukNameById(selectedTalukRecord.id)} · ${summary.total} ${t('commonUnits.rowsSuffix')}`}
+          </span>
+          <h2 className="kk-banner-title">{t('logs.title')}</h2>
+          <p className="kk-banner-desc">{t('logs.subtitle')}</p>
         </div>
-        <div className="view-meta-tag mono-num">
-          {talukNameById(selectedTalukRecord.id)} · {summary.total} {t('commonUnits.rowsSuffix')}
+        <div className="kk-banner-art">
+          <FieldRecordIllustration size={86} />
         </div>
-      </div>
+      </section>
 
       {/* Summary Averages Strip */}
       <section className="logs-summary-strip" aria-label="Field Logs Summary">

@@ -1,370 +1,189 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const CAMERA_KEYFRAMES = [
-  // 0: 0 DAS · Living Sprouting Seed
-  { pos: [0.88, 0.62, 1.38], look: [0.0, 0.16, 0.04] },
-  // 1: 12 DAS · Emergence
-  { pos: [1.5, 1.05, 2.35], look: [0.0, 0.32, -0.15] },
-  // 2: 35 DAS · Root Cutaway & Vegetative Canopy
-  { pos: [1.1, 0.6, 2.58], look: [0.0, 0.26, 0.12] },
-  // 3: 58 DAS · Blossom & Clinical XAI Inspection
-  { pos: [0.92, 0.96, 1.56], look: [0.2, 0.62, 0.12] },
-  // 4: 88 DAS · Golden-Hour Pods & Harvest
-  { pos: [1.8, 1.18, 2.55], look: [0.04, 0.52, 0.0] },
-  // 5: 105 DAS · Post-Harvest Mulch & Sorghum Rotation
-  { pos: [2.38, 1.58, 3.25], look: [0.0, 0.3, -0.25] },
-];
-
-function mulberry32(seed) {
-  let a = seed >>> 0;
-  return function next() {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function smoothstep(edge0, edge1, x) {
-  const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-/**
- * Exact field height function used for vertices AND plant root anchors
- * so all emerging rows seat cleanly onto furrow crests.
- */
-function sampleGadagFieldHeight(x, z) {
-  // Parallel Gadag sowing ridges (ridges align along x = 0, +/-2.51, +/-5.02)
-  const furrow = Math.cos(x * 2.5) * 0.072;
-
-  // Gentle planting mound around hero specimen (0, 0)
-  const rCenter = Math.hypot(x, z);
-  const centralMound = Math.exp(-rCenter * rCenter * 2.4) * 0.085;
-
-  // Recessed foreground root-inspection pocket at z ~= 0.64 revealing subsurface taproot
-  const dxP = x / 0.42;
-  const dzP = (z - 0.64) / 0.36;
-  const pocketR2 = dxP * dxP + dzP * dzP;
-  const rootPocket = pocketR2 < 2.8 ? -Math.exp(-pocketR2 * 1.45) * 0.42 : 0;
-
-  // Subtle macro soil undulation & distant Kappatagudda ridge silhouette (z < -10)
-  const undulation = Math.sin(x * 0.28 + z * 0.19) * 0.09 + Math.cos(x * 0.14 - z * 0.22) * 0.06;
-  let kappatagudda = 0;
-  if (z < -10) {
-    const hillBlend = smoothstep(-10, -24, z);
-    kappatagudda =
-      hillBlend *
-      (1.35 +
-        Math.sin(x * 0.19 + 0.6) * 0.65 +
-        Math.cos(x * 0.34 - 1.1) * 0.38);
-  }
-
-  return furrow + centralMound + rootPocket + undulation + kappatagudda;
-}
-
-function createVertisolFieldTextures() {
-  const size = 512;
-  const rand = mulberry32(31907);
-
-  const albedoCanvas = document.createElement('canvas');
-  const bumpCanvas = document.createElement('canvas');
-  const roughCanvas = document.createElement('canvas');
-  [albedoCanvas, bumpCanvas, roughCanvas].forEach((c) => {
-    c.width = size;
-    c.height = size;
-  });
-
-  const aCtx = albedoCanvas.getContext('2d');
-  const bCtx = bumpCanvas.getContext('2d');
-  const rCtx = roughCanvas.getContext('2d');
-
-  // Deep Gadag black-cotton Vertisol clay base
-  aCtx.fillStyle = '#2B2520';
-  aCtx.fillRect(0, 0, size, size);
-  bCtx.fillStyle = '#868686';
-  bCtx.fillRect(0, 0, size, size);
-  rCtx.fillStyle = '#DFDFDF';
-  rCtx.fillRect(0, 0, size, size);
-
-  // Mineral clods and humus crumbs
+function createSoilTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#4a3525';
+  ctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 4200; i += 1) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const rad = 0.8 + rand() * 3.4;
-    const shade = rand();
-    aCtx.fillStyle =
-      shade > 0.72
-        ? 'rgba(68, 58, 49, 0.42)'
-        : shade < 0.25
-        ? 'rgba(20, 17, 15, 0.56)'
-        : 'rgba(50, 43, 37, 0.34)';
-    aCtx.beginPath();
-    aCtx.arc(x, y, rad, 0, Math.PI * 2);
-    aCtx.fill();
-
-    const bv = Math.floor(96 + rand() * 124);
-    bCtx.fillStyle = `rgba(${bv}, ${bv}, ${bv}, 0.55)`;
-    bCtx.beginPath();
-    bCtx.arc(x, y, rad * 0.9, 0, Math.PI * 2);
-    bCtx.fill();
-
-    const rv = Math.floor(178 + rand() * 68);
-    rCtx.fillStyle = `rgba(${rv}, ${rv}, ${rv}, 0.42)`;
-    rCtx.fillRect(x, y, rad, rad);
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const r = Math.random() * 2.2;
+    const shade = Math.random() > 0.5 ? '#5c4330' : '#3a281b';
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, y, r, r);
   }
-
-  // Signature Vertisol shrinkage desiccation cracks (tiled wrap-friendly stroke clusters)
-  for (let c = 0; c < 34; c += 1) {
-    let cx = rand() * size;
-    let cy = rand() * size;
-    let ang = rand() * Math.PI * 2;
-    const segs = 7 + Math.floor(rand() * 7);
-
-    aCtx.strokeStyle = 'rgba(13, 11, 10, 0.82)';
-    aCtx.lineWidth = 1.1 + rand() * 1.4;
-    bCtx.strokeStyle = 'rgba(18, 18, 18, 0.88)';
-    bCtx.lineWidth = aCtx.lineWidth + 0.8;
-    rCtx.strokeStyle = 'rgba(248, 248, 248, 0.65)';
-    rCtx.lineWidth = aCtx.lineWidth;
-
-    aCtx.beginPath();
-    bCtx.beginPath();
-    rCtx.beginPath();
-    aCtx.moveTo(cx, cy);
-    bCtx.moveTo(cx, cy);
-    rCtx.moveTo(cx, cy);
-
-    for (let s = 0; s < segs; s += 1) {
-      ang += (rand() - 0.5) * 1.05;
-      const step = 11 + rand() * 18;
-      cx += Math.cos(ang) * step;
-      cy += Math.sin(ang) * step;
-      aCtx.lineTo(cx, cy);
-      bCtx.lineTo(cx, cy);
-      rCtx.lineTo(cx, cy);
-    }
-    aCtx.stroke();
-    bCtx.stroke();
-    rCtx.stroke();
-  }
-
-  const configure = (canvas, isColor) => {
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(10, 10);
-    tex.anisotropy = 4;
-    return tex;
-  };
-
-  return {
-    map: configure(albedoCanvas, true),
-    bumpMap: configure(bumpCanvas, false),
-    roughnessMap: configure(roughCanvas, false),
-  };
-}
-
-function createLeafletVenationTexture() {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#387240';
-  ctx.fillRect(0, 0, size, size);
-
-  const grad = ctx.createLinearGradient(0, size, 0, 0);
-  grad.addColorStop(0, '#295731');
-  grad.addColorStop(0.55, '#377040');
-  grad.addColorStop(1, '#45824B');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  // Midrib
-  ctx.strokeStyle = 'rgba(156, 198, 146, 0.56)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(size * 0.5, size);
-  ctx.lineTo(size * 0.5, 10);
-  ctx.stroke();
-
-  // Secondary pinnate veins
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(150, 192, 140, 0.36)';
-  for (let i = 1; i <= 7; i += 1) {
-    const y = size - (i / 8.2) * size;
-    for (const dir of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(size * 0.5, y);
-      ctx.quadraticCurveTo(size * 0.5 + dir * 48, y - 10, size * 0.5 + dir * 94, y - 28);
-      ctx.stroke();
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 12);
   return tex;
 }
 
-function createSoftMoteTexture() {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  g.addColorStop(0, 'rgba(255, 246, 224, 1)');
-  g.addColorStop(0.55, 'rgba(246, 224, 181, 0.45)');
-  g.addColorStop(1, 'rgba(246, 224, 181, 0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
+function createFieldTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#567b42';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 3600; i += 1) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    ctx.fillStyle = Math.random() > 0.5 ? '#668c4f' : '#466936';
+    ctx.fillRect(x, y, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 14);
   return tex;
 }
 
-/**
- * Serrated obovate Cicer arietinum leaflet ShapeGeometry.
- */
-function createSerratedLeafletGeometry() {
-  const shape = new THREE.Shape();
-  const h = 0.095;
-  const w = 0.036;
-  const steps = 16;
+function buildRealisticAgriDrone() {
+  const drone = new THREE.Group();
 
-  shape.moveTo(0, 0);
-  for (let i = 1; i <= steps; i += 1) {
-    const t = i / steps;
-    const y = t * h;
-    const env = Math.sin(Math.pow(t, 0.72) * Math.PI) * w;
-    const tooth = t > 0.25 && t < 0.96 ? (i % 2 === 0 ? 0.0045 : -0.0015) : 0;
-    shape.lineTo(env + tooth, y);
-  }
-  shape.lineTo(0, h * 1.02);
-  for (let i = steps; i >= 1; i -= 1) {
-    const t = i / steps;
-    const y = t * h;
-    const env = Math.sin(Math.pow(t, 0.72) * Math.PI) * w;
-    const tooth = t > 0.25 && t < 0.96 ? (i % 2 === 0 ? 0.0045 : -0.0015) : 0;
-    shape.lineTo(-(env + tooth), y);
-  }
-  shape.closePath();
-
-  const geom = new THREE.ShapeGeometry(shape, 4);
-  const pos = geom.attributes.position;
-  const uv = geom.attributes.uv;
-  for (let i = 0; i < pos.count; i += 1) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    // Gentle midrib cup curvature
-    const zCurve = -Math.abs(x) * 0.22 - (y * y) * 1.1;
-    pos.setZ(i, zCurve);
-    uv.setXY(i, THREE.MathUtils.clamp(x / (w * 2.2) + 0.5, 0, 1), THREE.MathUtils.clamp(y / h, 0, 1));
-  }
-  geom.computeVertexNormals();
-  return geom;
-}
-
-function createTaperedTube(curve, tubularSegments, radiusStart, radiusEnd, radialSegments = 7) {
-  const geom = new THREE.TubeGeometry(curve, tubularSegments, 1, radialSegments, false);
-  const frames = curve.computeFrenetFrames(tubularSegments, false);
-  const pos = geom.attributes.position;
-  const ringVerts = radialSegments + 1;
-
-  for (let i = 0; i <= tubularSegments; i += 1) {
-    const t = i / tubularSegments;
-    const radius = THREE.MathUtils.lerp(radiusStart, radiusEnd, Math.pow(t, 0.85));
-    const center = curve.getPointAt(t);
-    const N = frames.normals[i];
-    const B = frames.binormals[i];
-
-    for (let j = 0; j < ringVerts; j += 1) {
-      const idx = i * ringVerts + j;
-      const v = (j / radialSegments) * Math.PI * 2;
-      const sin = Math.sin(v);
-      const cos = -Math.cos(v);
-      const nx = cos * N.x + sin * B.x;
-      const ny = cos * N.y + sin * B.y;
-      const nz = cos * N.z + sin * B.z;
-      pos.setXYZ(idx, center.x + radius * nx, center.y + radius * ny, center.z + radius * nz);
-    }
-  }
-  geom.computeVertexNormals();
-  return geom;
-}
-
-function buildChickpeaCompoundLeaf(leafletGeom, stemMat, leafletMat) {
-  const leafGroup = new THREE.Group();
-  const rachisCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, 0.032, 0.065),
-    new THREE.Vector3(0, 0.052, 0.145),
-    new THREE.Vector3(0, 0.058, 0.22),
-  ]);
-  const rachisGeom = createTaperedTube(rachisCurve, 8, 0.0042, 0.002, 5);
-  const rachisMesh = new THREE.Mesh(rachisGeom, stemMat);
-  rachisMesh.castShadow = true;
-  leafGroup.add(rachisMesh);
-
-  // Imparipinnate pairs + terminal leaflet
-  const pairs = [0.24, 0.45, 0.66, 0.85];
-  pairs.forEach((t, idx) => {
-    const pt = rachisCurve.getPointAt(t);
-    const s = 0.82 + (1 - Math.abs(idx - 1.5) * 0.22) * 0.24;
-
-    for (const side of [-1, 1]) {
-      const m = new THREE.Mesh(leafletGeom, leafletMat);
-      m.position.copy(pt);
-      m.position.x += side * 0.006;
-      m.rotation.set(Math.PI * 0.34, side * 0.2, -side * 1.18);
-      m.scale.setScalar(s);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      leafGroup.add(m);
-    }
+  const carbonMat = new THREE.MeshStandardMaterial({ color: 0x1b2421, roughness: 0.35, metalness: 0.55 });
+  const bodyGreenMat = new THREE.MeshStandardMaterial({ color: 0x145e3c, roughness: 0.28, metalness: 0.32 });
+  const tankMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f7f5,
+    roughness: 0.25,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.9,
+  });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xf2b84b, roughness: 0.35 });
+  const bladeMat = new THREE.MeshStandardMaterial({
+    color: 0x111815,
+    roughness: 0.3,
+    metalness: 0.4,
+    transparent: true,
+    opacity: 0.78,
+  });
+  const discBlurMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
   });
 
-  const terminalPt = rachisCurve.getPointAt(1.0);
-  const term = new THREE.Mesh(leafletGeom, leafletMat);
-  term.position.copy(terminalPt);
-  term.rotation.set(Math.PI * 0.42, 0, 0);
-  term.scale.setScalar(0.84);
-  term.castShadow = true;
-  leafGroup.add(term);
+  // Central hexagonal canopy dome
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.16, 6), carbonMat);
+  drone.add(core);
 
-  return leafGroup;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), bodyGreenMat);
+  dome.scale.set(1.08, 0.55, 1.08);
+  dome.position.y = 0.07;
+  drone.add(dome);
+
+  // Translucent 10L liquid spray tank underneath + yellow filler cap
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.48), tankMat);
+  tank.position.set(0, -0.26, 0);
+  drone.add(tank);
+
+  const filler = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), capMat);
+  filler.position.set(0.18, -0.09, 0.18);
+  drone.add(filler);
+
+  // Landing skids + shock struts
+  [-0.42, 0.42].forEach((sx) => {
+    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.25, 8), carbonMat);
+    skid.rotation.x = Math.PI / 2;
+    skid.position.set(sx, -0.58, 0);
+    drone.add(skid);
+    [-0.28, 0.28].forEach((sz) => {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.54, 8), carbonMat);
+      strut.position.set(sx * 0.86, -0.32, sz);
+      strut.rotation.z = sx > 0 ? 0.16 : -0.16;
+      drone.add(strut);
+    });
+  });
+
+  // 6 Radiating Carbon Arms + Motors + Spinning Dual-Blade Rotors + LEDs
+  const rotors = [];
+  const beacons = [];
+  for (let i = 0; i < 6; i += 1) {
+    const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const armLen = 1.18;
+    const ax = Math.cos(angle) * armLen;
+    const az = Math.sin(angle) * armLen;
+
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, armLen, 8), carbonMat);
+    arm.position.set(ax * 0.5, 0.03, az * 0.5);
+    arm.rotation.z = Math.PI / 2;
+    arm.rotation.y = -angle;
+    drone.add(arm);
+
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.11, 14), bodyGreenMat);
+    motor.position.set(ax, 0.09, az);
+    drone.add(motor);
+
+    const rotorGroup = new THREE.Group();
+    rotorGroup.position.set(ax, 0.17, az);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.015, 0.068), bladeMat);
+    rotorGroup.add(blade);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.44, 24), discBlurMat);
+    disc.rotation.x = -Math.PI / 2;
+    rotorGroup.add(disc);
+    drone.add(rotorGroup);
+    rotors.push(rotorGroup);
+
+    // Navigation LED beacons under motor pods (front green / rear red)
+    const isFront = Math.sin(angle) > 0;
+    const ledMat = new THREE.MeshBasicMaterial({ color: isFront ? 0x22c55e : 0xef4444 });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), ledMat);
+    led.position.set(ax, 0.02, az);
+    drone.add(led);
+    beacons.push(ledMat);
+  }
+
+  // Full-width spray boom bar + 4 nozzles + soft mist spray cones
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.2, 8), carbonMat);
+  boom.rotation.z = Math.PI / 2;
+  boom.position.set(0, -0.45, -0.2);
+  drone.add(boom);
+
+  const mistMat = new THREE.MeshBasicMaterial({
+    color: 0xdff6ff,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const mists = [];
+  [-0.9, -0.35, 0.35, 0.9].forEach((nx) => {
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.08, 8), capMat);
+    nozzle.position.set(nx, -0.49, -0.2);
+    drone.add(nozzle);
+
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.85, 16, 1, true), mistMat);
+    cone.position.set(nx, -1.42, -0.2);
+    drone.add(cone);
+    mists.push(cone);
+  });
+
+  return { drone, rotors, mists, beacons };
 }
 
 export function ScrollCropBackground({
   scrollProgressRef,
   paused = false,
   inline = false,
-  showRoots = true,
   zoomScale = 1,
   orbitYaw = 0,
   onWebGLUnavailable,
 }) {
   const mountRef = useRef(null);
   const pausedRef = useRef(paused);
-  const showRootsRef = useRef(showRoots);
   const zoomScaleRef = useRef(zoomScale);
   const orbitYawRef = useRef(orbitYaw);
 
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
-
-  useEffect(() => {
-    showRootsRef.current = showRoots;
-  }, [showRoots]);
 
   useEffect(() => {
     zoomScaleRef.current = zoomScale;
@@ -379,815 +198,444 @@ export function ScrollCropBackground({
     if (!container) return undefined;
 
     let renderer;
-    let roomEnv;
-    let envRT;
-    let pmrem;
-    let rafId = 0;
-
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
+        alpha: true,
         powerPreference: 'high-performance',
       });
     } catch {
-      onWebGLUnavailable?.();
+      if (onWebGLUnavailable) onWebGLUnavailable();
       return undefined;
     }
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    const getViewSize = () => ({
-      w: inline ? Math.max(container.clientWidth || 320, 260) : window.innerWidth,
-      h: inline ? Math.max(container.clientHeight || 320, 240) : window.innerHeight,
+    const getSize = () => ({
+      w: Math.max(container.clientWidth || window.innerWidth, 300),
+      h: Math.max(container.clientHeight || window.innerHeight, 300),
     });
-    const initSize = getViewSize();
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(initSize.w, initSize.h);
+    const { w, h } = getSize();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
+    renderer.toneMappingExposure = 1.1;
+    container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xede7d3, 0.025);
 
-    // Subtle PBR environment reflections via PMREMGenerator + RoomEnvironment
-    pmrem = new THREE.PMREMGenerator(renderer);
-    roomEnv = new RoomEnvironment();
-    envRT = pmrem.fromScene(roomEnv, 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.45;
-    roomEnv.dispose();
-    roomEnv = null;
+    const camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 160);
+    camera.position.set(1.2, 3.8, 12.6);
 
-    const fogColorMorning = new THREE.Color('#EFECE3');
-    const fogColorGolden = new THREE.Color('#F0DEC0');
-    const fog = new THREE.FogExp2(fogColorMorning.getHex(), 0.068);
-    scene.fog = fog;
+    // Golden-Hour Agricultural Lighting
+    scene.add(new THREE.HemisphereLight(0xf3faf6, 0x456332, 1.4));
+    const sunLight = new THREE.DirectionalLight(0xfff0c4, 2.3);
+    sunLight.position.set(15, 17, -20);
+    sunLight.castShadow = true;
+    scene.add(sunLight);
+    const fillLight = new THREE.DirectionalLight(0xcdebd6, 0.75);
+    fillLight.position.set(-12, 8, 14);
+    scene.add(fillLight);
 
-    const isPortrait = () => {
-      const sz = getViewSize();
-      return sz.w < sz.h || sz.w < 768;
-    };
-    const camera = new THREE.PerspectiveCamera(
-      isPortrait() ? 43 : 34,
-      initSize.w / initSize.h,
-      0.08,
-      120
+    // Rising Golden Sun + Soft Glow
+    const sun = new THREE.Mesh(
+      new THREE.SphereGeometry(3.0, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xfde293, fog: false })
     );
-    camera.position.set(...CAMERA_KEYFRAMES[0].pos);
-    camera.lookAt(...CAMERA_KEYFRAMES[0].look);
+    sun.position.set(13, 10, -48);
+    scene.add(sun);
 
-    // ------------------------------------------------------------------
-    // Custom GLSL Sunlit Deccan Sky Dome
-    // ------------------------------------------------------------------
-    const sunDir = new THREE.Vector3(5.5, 7.6, 3.8).normalize();
-    const skyUniforms = {
-      uTopColor: { value: new THREE.Color('#E3EAE5') },
-      uMidColor: { value: new THREE.Color('#EBE8DE') },
-      uHorizonColor: { value: new THREE.Color('#EFE6D5') },
-      uSunDir: { value: sunDir.clone() },
-      uSunColor: { value: new THREE.Color('#FFF3DC') },
-    };
-    const skyDomeMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms: skyUniforms,
-      vertexShader: `
-        varying vec3 vWorldDir;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldDir = normalize(position);
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uTopColor;
-        uniform vec3 uMidColor;
-        uniform vec3 uHorizonColor;
-        uniform vec3 uSunDir;
-        uniform vec3 uSunColor;
-        varying vec3 vWorldDir;
-        void main() {
-          vec3 d = normalize(vWorldDir);
-          float h = clamp(d.y, 0.0, 1.0);
-          vec3 base = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.24, h));
-          base = mix(base, uTopColor, smoothstep(0.24, 0.88, h));
-          float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
-          vec3 col = base + uSunColor * pow(sunAmt, 14.0) * 0.38;
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    });
-    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(58, 28, 18), skyDomeMat);
-    scene.add(skyDome);
-
-    // ------------------------------------------------------------------
-    // Natural Daylight + Backlight Rim
-    // ------------------------------------------------------------------
-    const hemiLight = new THREE.HemisphereLight('#FFFDF7', '#B9AE9A', 0.85);
-    scene.add(hemiLight);
-
-    const keyLight = new THREE.DirectionalLight('#FFF3DC', 2.0);
-    keyLight.position.set(5.5, 7.6, 3.8);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.025;
-    keyLight.shadow.camera.near = 0.5;
-    keyLight.shadow.camera.far = 26;
-    const dShadow = 5.5;
-    keyLight.shadow.camera.left = -dShadow;
-    keyLight.shadow.camera.right = dShadow;
-    keyLight.shadow.camera.top = dShadow;
-    keyLight.shadow.camera.bottom = -dShadow;
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight('#FFE4B3', 0.95);
-    rimLight.position.set(-3.5, 3.2, -5.5);
-    scene.add(rimLight);
-
-    // ------------------------------------------------------------------
-    // Seamless Undulating Gadag Vertisol Field (54x54, 110x110)
-    // ------------------------------------------------------------------
-    const vertisolMaps = createVertisolFieldTextures();
-    const fieldGeom = new THREE.PlaneGeometry(54, 54, 110, 110);
-    fieldGeom.rotateX(-Math.PI / 2);
-    const fPos = fieldGeom.attributes.position;
-    for (let i = 0; i < fPos.count; i += 1) {
-      const fx = fPos.getX(i);
-      const fz = fPos.getZ(i);
-      fPos.setY(i, sampleGadagFieldHeight(fx, fz));
-    }
-    fieldGeom.computeVertexNormals();
-
-    const fieldMat = new THREE.MeshStandardMaterial({
-      map: vertisolMaps.map,
-      bumpMap: vertisolMaps.bumpMap,
-      bumpScale: 0.045,
-      roughnessMap: vertisolMaps.roughnessMap,
-      roughness: 0.9,
-      metalness: 0.02,
-    });
-    const fieldMesh = new THREE.Mesh(fieldGeom, fieldMat);
-    fieldMesh.receiveShadow = true;
-    scene.add(fieldMesh);
-
-    // Shared botanical geometries & materials
-    const leafTex = createLeafletVenationTexture();
-    const leafletGeom = createSerratedLeafletGeometry();
-    const baseSeedGeom = new THREE.SphereGeometry(0.036, 16, 12);
-    // Slightly pointed chickpea beak silhouette
-    {
-      const sPos = baseSeedGeom.attributes.position;
-      for (let i = 0; i < sPos.count; i += 1) {
-        const sx = sPos.getX(i);
-        const sy = sPos.getY(i);
-        const sz = sPos.getZ(i);
-        const beak = sy > 0 ? 1 - (sy / 0.036) * 0.36 : 1;
-        sPos.setXYZ(i, sx * beak, sy * 1.18, sz * beak);
-      }
-      baseSeedGeom.computeVertexNormals();
-    }
-
-    const seedMat = new THREE.MeshStandardMaterial({
-      color: '#AD7740',
-      roughness: 0.78,
-      metalness: 0.02,
-    });
-
-    const heroStemMat = new THREE.MeshStandardMaterial({
-      color: '#2F6538',
-      roughness: 0.74,
-      metalness: 0.02,
-    });
-
-    const heroLeafMat = new THREE.MeshStandardMaterial({
-      map: leafTex,
-      color: '#FFFFFF',
-      roughness: 0.62,
-      metalness: 0.02,
-      side: THREE.DoubleSide,
-    });
-
-    const inspectedBranchLeafMat = new THREE.MeshStandardMaterial({
-      map: leafTex,
-      color: '#FFFFFF',
-      emissive: '#000000',
-      emissiveIntensity: 0,
-      roughness: 0.62,
-      metalness: 0.02,
-      side: THREE.DoubleSide,
-    });
-
-    const podMat = new THREE.MeshStandardMaterial({
-      color: '#6E944D',
-      roughness: 0.68,
-      metalness: 0.02,
-    });
-
-    // ------------------------------------------------------------------
-    // Stage 0: Living Sprouting Seed (0.00 - 0.22)
-    // ------------------------------------------------------------------
-    const seedOriginY = sampleGadagFieldHeight(0, 0.04) + 0.024;
-    const livingSeedGroup = new THREE.Group();
-    livingSeedGroup.position.set(0, seedOriginY, 0.04);
-
-    const seedMesh = new THREE.Mesh(baseSeedGeom, seedMat);
-    seedMesh.rotation.set(0.38, 0.25, -0.2);
-    seedMesh.castShadow = true;
-    seedMesh.receiveShadow = true;
-    livingSeedGroup.add(seedMesh);
-
-    const sproutCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.015, 0),
-      new THREE.Vector3(0.012, 0.075, 0.015),
-      new THREE.Vector3(0.006, 0.145, 0.005),
-    ]);
-    const sproutStem = new THREE.Mesh(
-      createTaperedTube(sproutCurve, 8, 0.007, 0.004, 6),
-      heroStemMat
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(3.1, 6.2, 48),
+      new THREE.MeshBasicMaterial({ color: 0xfff5d6, side: THREE.DoubleSide, transparent: true, opacity: 0.25, fog: false })
     );
-    sproutStem.castShadow = true;
-    livingSeedGroup.add(sproutStem);
+    halo.position.copy(sun.position);
+    scene.add(halo);
 
-    for (const sSide of [-1, 1]) {
-      const twinLeaf = new THREE.Mesh(leafletGeom, heroLeafMat);
-      twinLeaf.position.set(0.006, 0.142, 0.005);
-      twinLeaf.rotation.set(0.45, sSide * 0.35, -sSide * 0.95);
-      twinLeaf.scale.setScalar(0.95);
-      twinLeaf.castShadow = true;
-      livingSeedGroup.add(twinLeaf);
-    }
-    scene.add(livingSeedGroup);
-
-    // ------------------------------------------------------------------
-    // Hero Plant (8 curved branches, imparipinnate leaves, blossoms, pods)
-    // ------------------------------------------------------------------
-    const heroGroundY = sampleGadagFieldHeight(0, 0);
-    const heroPlantGroup = new THREE.Group();
-    heroPlantGroup.position.set(0, heroGroundY, 0);
-
-    const mainStemCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0.02, 0.22, -0.01),
-      new THREE.Vector3(-0.01, 0.48, 0.02),
-      new THREE.Vector3(0.02, 0.72, 0.01),
-    ]);
-    const mainStemMesh = new THREE.Mesh(
-      createTaperedTube(mainStemCurve, 14, 0.022, 0.008, 7),
-      heroStemMat
-    );
-    mainStemMesh.castShadow = true;
-    heroPlantGroup.add(mainStemMesh);
-
-    const heroBranches = [];
-    const blossoms = [];
-    const pods = [];
-
-    const blossomGeom = new THREE.SphereGeometry(0.018, 9, 8);
-    const blossomBannerMat = new THREE.MeshStandardMaterial({
-      color: '#FAF6FF',
-      roughness: 0.56,
+    // Drifting Soft Morning Clouds
+    const clouds = [];
+    const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, fog: false });
+    [
+      [-14, 12.5, -36, 1.4],
+      [2, 13.8, -40, 1.7],
+      [18, 12.0, -34, 1.2],
+    ].forEach(([cx, cy, cz, cs]) => {
+      const cg = new THREE.Group();
+      cg.position.set(cx, cy, cz);
+      [-1.4, 0, 1.4].forEach((ox, idx) => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry((idx === 1 ? 1.65 : 1.15) * cs, 14, 12), cloudMat);
+        puff.scale.set(1.5, 0.55, 0.9);
+        puff.position.set(ox * cs, idx === 1 ? 0.35 : 0, 0);
+        cg.add(puff);
+      });
+      scene.add(cg);
+      clouds.push(cg);
     });
-    const podGeom = new THREE.SphereGeometry(0.024, 10, 8);
-    podGeom.scale(0.84, 1.38, 0.72);
 
-    for (let b = 0; b < 8; b += 1) {
-      const attachT = 0.22 + (b / 7) * 0.68;
-      const anchorPt = mainStemCurve.getPointAt(attachT);
-      const az = b * 2.39996 + 0.35; // golden-angle phyllotaxis
-      const reach = 0.22 + (1 - attachT * 0.35) * 0.14;
-      const lift = 0.15 + (b % 3) * 0.04;
+    // Textured Ground Plane
+    const fieldTex = createFieldTexture();
+    const soilTex = createSoilTexture();
+    const groundGeo = new THREE.PlaneGeometry(100, 100, 32, 32);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundPos = groundGeo.attributes.position;
+    for (let i = 0; i < groundPos.count; i += 1) {
+      const gx = groundPos.getX(i);
+      const gz = groundPos.getZ(i);
+      groundPos.setY(i, Math.sin(gx * 0.065) * 0.3 + Math.cos(gz * 0.06) * 0.2 - 0.08);
+    }
+    groundGeo.computeVertexNormals();
+    const ground = new THREE.Mesh(
+      groundGeo,
+      new THREE.MeshStandardMaterial({ map: fieldTex, roughness: 0.94, metalness: 0.02 })
+    );
+    ground.receiveShadow = true;
+    scene.add(ground);
 
-      const branchPivot = new THREE.Group();
-      branchPivot.position.copy(anchorPt);
-
-      const dx = Math.cos(az);
-      const dz = Math.sin(az);
-      const bCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(dx * reach * 0.48, lift * 0.55, dz * reach * 0.48),
-        new THREE.Vector3(dx * reach, lift, dz * reach),
-      ]);
-
-      const bMesh = new THREE.Mesh(
-        createTaperedTube(bCurve, 10, 0.0095, 0.0038, 6),
-        heroStemMat
+    // Rolling Green Hills
+    [
+      { z: -28, color: 0x4b8750, sx: 18, sy: 3.6, x: -17 },
+      { z: -32, color: 0x3b7344, sx: 22, sy: 4.8, x: 5 },
+      { z: -30, color: 0x5d985c, sx: 16, sy: 3.2, x: 25 },
+    ].forEach((hc) => {
+      const hill = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: hc.color, roughness: 0.95 })
       );
-      bMesh.castShadow = true;
-      branchPivot.add(bMesh);
+      hill.scale.set(hc.sx, hc.sy, 10);
+      hill.position.set(hc.x, -0.4, hc.z);
+      scene.add(hill);
+    });
 
-      const isInspectTarget = b === 5; // upper right-front branch for Macro XAI Stage 3
-      const chosenLeafMat = isInspectTarget ? inspectedBranchLeafMat : heroLeafMat;
-
-      // Attach 2 compound leaves per branch
-      [0.45, 0.88].forEach((lt, lIdx) => {
-        const lAnchor = bCurve.getPointAt(lt);
-        const compoundLeaf = buildChickpeaCompoundLeaf(
-          leafletGeom,
-          heroStemMat,
-          chosenLeafMat
-        );
-        compoundLeaf.position.copy(lAnchor);
-        compoundLeaf.rotation.set(0.18 + lIdx * 0.14, az + (lIdx === 0 ? 0.55 : -0.35), 0);
-        branchPivot.add(compoundLeaf);
-      });
-
-      // Blossoms on upper branches
-      if (b >= 3) {
-        const flAnchor = bCurve.getPointAt(0.78);
-        const flowerGroup = new THREE.Group();
-        flowerGroup.position.copy(flAnchor);
-        flowerGroup.position.y += 0.025;
-        const banner = new THREE.Mesh(blossomGeom, blossomBannerMat);
-        banner.scale.set(1.0, 1.15, 0.72);
-        const wing = new THREE.Mesh(blossomGeom, blossomBannerMat);
-        wing.position.set(0, -0.01, 0.012);
-        wing.scale.set(0.68, 0.72, 0.68);
-        flowerGroup.add(banner, wing);
-        branchPivot.add(flowerGroup);
-        blossoms.push(flowerGroup);
-      }
-
-      // Hanging inflated pods beneath branch nodes
-      [0.52, 0.82].forEach((pt, pIdx) => {
-        if (b % 2 === 1 || pIdx === 0) {
-          const pAnchor = bCurve.getPointAt(pt);
-          const podMesh = new THREE.Mesh(podGeom, podMat);
-          podMesh.position.set(pAnchor.x, pAnchor.y - 0.032, pAnchor.z);
-          podMesh.rotation.set(0.24, az, pIdx === 0 ? 0.12 : -0.14);
-          podMesh.castShadow = true;
-          branchPivot.add(podMesh);
-          pods.push(podMesh);
-        }
-      });
-
-      heroPlantGroup.add(branchPivot);
-      heroBranches.push({
-        pivot: branchPivot,
-        phase: b * 0.85,
-        baseRotZ: branchPivot.rotation.z,
-      });
-    }
-    scene.add(heroPlantGroup);
-
-    // ------------------------------------------------------------------
-    // 12 Receding Neighboring Field Plants Along Furrows
-    // ------------------------------------------------------------------
-    const fieldRowsGroup = new THREE.Group();
-    const neighborCoords = [
-      [0.0, -1.35],
-      [0.0, -2.75],
-      [0.0, -4.3],
-      [0.0, -6.1],
-      [-2.51, 0.45],
-      [-2.51, -1.05],
-      [-2.51, -2.6],
-      [-2.51, -4.3],
-      [2.51, 0.35],
-      [2.51, -1.15],
-      [2.51, -2.65],
-      [2.51, -4.35],
-    ];
-    const neighborPlants = [];
-    const nStemGeom = createTaperedTube(
-      new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0.02, 0.28, 0.02),
-        new THREE.Vector3(-0.01, 0.56, -0.01),
-      ]),
-      8,
-      0.015,
-      0.006,
-      5
+    // Distant Farm Shelter & Neem Trees
+    const shedGroup = new THREE.Group();
+    shedGroup.position.set(-10, 0.1, -18);
+    const shed = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 1.35, 1.9),
+      new THREE.MeshStandardMaterial({ color: 0xfff4df, roughness: 0.9 })
     );
+    shed.position.y = 0.68;
+    shedGroup.add(shed);
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(2.4, 1.05, 4),
+      new THREE.MeshStandardMaterial({ color: 0xa45735, roughness: 0.85 })
+    );
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = 1.88;
+    shedGroup.add(roof);
+    scene.add(shedGroup);
 
-    neighborCoords.forEach(([nx, nz], idx) => {
-      const nGroup = new THREE.Group();
-      nGroup.position.set(nx, sampleGadagFieldHeight(nx, nz), nz);
-      nGroup.rotation.y = (idx * 1.37) % (Math.PI * 2);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.95 });
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2f6b3c, roughness: 0.86 });
+    [
+      [-13.8, -17.5, 1.2],
+      [-6.8, -19.2, 0.95],
+      [10.5, -19.0, 1.3],
+      [14.5, -16.5, 0.95],
+    ].forEach(([tx, tz, ts]) => {
+      const tree = new THREE.Group();
+      tree.position.set(tx, 0, tz);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * ts, 0.22 * ts, 1.5 * ts, 8), trunkMat);
+      tr.position.y = 0.75 * ts;
+      tree.add(tr);
+      const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.22 * ts, 1), canopyMat);
+      cr.scale.set(1.18, 0.84, 1.06);
+      cr.position.y = 2.05 * ts;
+      tree.add(cr);
+      scene.add(tree);
+    });
 
-      const nStem = new THREE.Mesh(nStemGeom, heroStemMat);
-      nStem.castShadow = true;
-      nGroup.add(nStem);
+    // Ploughed Textured Furrows + Lush Swaying Bengal Gram Rows
+    const furrowMat = new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.96 });
+    const leafDark = new THREE.MeshStandardMaterial({ color: 0x1b6840, roughness: 0.62 });
+    const leafMid = new THREE.MeshStandardMaterial({ color: 0x3b8f4d, roughness: 0.58 });
+    const leafLight = new THREE.MeshStandardMaterial({ color: 0x5fad56, roughness: 0.56 });
+    const podGold = new THREE.MeshStandardMaterial({ color: 0xf2b84b, roughness: 0.5 });
 
-      for (let k = 0; k < 4; k += 1) {
-        const leaf = buildChickpeaCompoundLeaf(leafletGeom, heroStemMat, heroLeafMat);
-        leaf.position.set(0, 0.18 + k * 0.1, 0);
-        leaf.rotation.set(0.24, (k * Math.PI) / 2, 0);
-        leaf.scale.setScalar(0.88);
-        nGroup.add(leaf);
+    const cropBushes = [];
+    const rowXs = [-10.8, -8.4, -6.0, -3.6, -1.2, 1.2, 3.6, 6.0, 8.4, 10.8];
+    rowXs.forEach((rx, rIdx) => {
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.26, 28), furrowMat);
+      ridge.position.set(rx, 0.02, -1);
+      ridge.receiveShadow = true;
+      scene.add(ridge);
+
+      for (let z = -13; z <= 9.5; z += 1.32) {
+        const bush = new THREE.Group();
+        bush.position.set(rx + Math.sin(z * 1.9 + rIdx) * 0.08, 0.16, z);
+        const s = 0.88 + Math.abs(Math.sin(z * 2.3 + rIdx)) * 0.36;
+
+        const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34 * s, 0), rIdx % 2 === 0 ? leafDark : leafMid);
+        c1.scale.set(1.12, 0.86, 1.04);
+        c1.position.y = 0.25 * s;
+        bush.add(c1);
+
+        const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24 * s, 0), leafLight);
+        c2.position.set(0.15 * s, 0.4 * s, 0.09 * s);
+        bush.add(c2);
+
+        const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 * s, 0), leafMid);
+        c3.position.set(-0.16 * s, 0.34 * s, -0.08 * s);
+        bush.add(c3);
+
+        if ((rIdx + Math.round(z)) % 3 === 0) {
+          const pod = new THREE.Mesh(new THREE.SphereGeometry(0.062 * s, 8, 8), podGold);
+          pod.position.set(-0.12 * s, 0.44 * s, 0.14 * s);
+          bush.add(pod);
+        }
+
+        bush.userData = { phase: z * 0.52 + rIdx * 0.7 };
+        scene.add(bush);
+        cropBushes.push(bush);
       }
-      fieldRowsGroup.add(nGroup);
-      neighborPlants.push(nGroup);
     });
-    scene.add(fieldRowsGroup);
 
-    // ------------------------------------------------------------------
-    // Subsurface Taproot + 10 Lateral Roots + Rhizobium Nodules (p > 0.13)
-    // ------------------------------------------------------------------
-    const rootMat = new THREE.MeshStandardMaterial({ color: '#D7C5A0', roughness: 0.84 });
-    const noduleMat = new THREE.MeshStandardMaterial({ color: '#E2AC96', roughness: 0.72 });
-    const rootGroup = new THREE.Group();
-    rootGroup.position.set(0, heroGroundY + 0.01, 0);
+    // Real-Type Hexacopter Agricultural Spraying Drone
+    const { drone, rotors, mists, beacons } = buildRealisticAgriDrone();
+    drone.position.set(2.4, 2.55, -2.5);
+    scene.add(drone);
 
-    const taprootCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0.01, -0.14, 0.06),
-      new THREE.Vector3(-0.01, -0.28, 0.13),
-      new THREE.Vector3(0.015, -0.42, 0.18),
-    ]);
-    rootGroup.add(new THREE.Mesh(createTaperedTube(taprootCurve, 14, 0.02, 0.005, 6), rootMat));
-
-    const noduleGeom = new THREE.SphereGeometry(0.014, 8, 8);
-    const rootRand = mulberry32(9901);
-    for (let r = 0; r < 10; r += 1) {
-      const rt = 0.2 + (r / 9) * 0.72;
-      const origin = taprootCurve.getPointAt(rt);
-      const sideSign = r % 2 === 0 ? 1 : -1;
-      const latLen = 0.12 + rootRand() * 0.14;
-      const latEnd = new THREE.Vector3(
-        origin.x + sideSign * latLen,
-        origin.y - 0.04 - rootRand() * 0.05,
-        origin.z + 0.06 + rootRand() * 0.08
-      );
-      const latCurve = new THREE.CatmullRomCurve3([
-        origin,
-        origin.clone().lerp(latEnd, 0.5).add(new THREE.Vector3(0, -0.015, 0.02)),
-        latEnd,
-      ]);
-      rootGroup.add(new THREE.Mesh(createTaperedTube(latCurve, 7, 0.006, 0.002, 5), rootMat));
-
-      const nod = new THREE.Mesh(noduleGeom, noduleMat);
-      nod.position.copy(latCurve.getPointAt(0.55));
-      nod.scale.setScalar(0.8 + rootRand() * 0.5);
-      rootGroup.add(nod);
-    }
-    scene.add(rootGroup);
-
-    // ------------------------------------------------------------------
-    // Stage 4 Harvested Chickpeas Along Central Furrow (0.62 - 0.88)
-    // ------------------------------------------------------------------
-    const harvestedSeedsGroup = new THREE.Group();
-    for (let hs = 0; hs < 10; hs += 1) {
-      const hx = (hs % 2 === 0 ? 0.28 : 0.42) + (rootRand() - 0.5) * 0.14;
-      const hz = 0.12 + (hs - 4) * 0.065;
-      const grain = new THREE.Mesh(baseSeedGeom, seedMat);
-      grain.position.set(hx, sampleGadagFieldHeight(hx, hz) + 0.02, hz);
-      grain.rotation.set(rootRand() * 2, rootRand() * 2, rootRand() * 2);
-      grain.scale.setScalar(0.75);
-      grain.castShadow = true;
-      harvestedSeedsGroup.add(grain);
-    }
-    scene.add(harvestedSeedsGroup);
-
-    // ------------------------------------------------------------------
-    // Stage 5: Post-Harvest Straw Mulch (48) + Sorghum Shoots (7)
-    // ------------------------------------------------------------------
-    const mulchMat = new THREE.MeshStandardMaterial({ color: '#CCA96A', roughness: 0.92 });
-    const mulchGeom = new THREE.CylinderGeometry(0.005, 0.007, 0.26, 5);
-    const mulchGroup = new THREE.Group();
-    const mulchRand = mulberry32(4421);
-
-    for (let m = 0; m < 48; m += 1) {
-      const mx = (mulchRand() - 0.5) * 3.8;
-      const mz = (mulchRand() - 0.5) * 3.8 - 0.35;
-      const stalk = new THREE.Mesh(mulchGeom, mulchMat);
-      stalk.position.set(mx, sampleGadagFieldHeight(mx, mz) + 0.015, mz);
-      stalk.rotation.set(Math.PI * 0.5 + (mulchRand() - 0.5) * 0.18, mulchRand() * Math.PI * 2, 0);
-      stalk.receiveShadow = true;
-      mulchGroup.add(stalk);
-    }
-    scene.add(mulchGroup);
-
-    const sorghumMat = new THREE.MeshStandardMaterial({
-      color: '#338042',
-      roughness: 0.65,
-      side: THREE.DoubleSide,
-    });
-    const bladeShape = new THREE.Shape();
-    bladeShape.moveTo(-0.014, 0);
-    bladeShape.quadraticCurveTo(0, 0.16, 0.025, 0.28);
-    bladeShape.quadraticCurveTo(0.008, 0.15, 0.014, 0);
-    bladeShape.closePath();
-    const sorghumBladeGeom = new THREE.ShapeGeometry(bladeShape, 5);
-
-    const sorghumGroup = new THREE.Group();
-    const sorghumSpots = [
-      [-0.55, 0.45],
-      [0.58, 0.38],
-      [-0.62, -0.42],
-      [0.55, -0.5],
-      [0.05, -0.78],
-      [-1.25, -0.1],
-      [1.22, -0.18],
-    ];
-    sorghumSpots.forEach(([sx, sz], idx) => {
-      const cluster = new THREE.Group();
-      cluster.position.set(sx, sampleGadagFieldHeight(sx, sz), sz);
-      for (let b = 0; b < 4; b += 1) {
-        const blade = new THREE.Mesh(sorghumBladeGeom, sorghumMat);
-        blade.rotation.set(0.22 + (b % 2) * 0.12, (b * Math.PI) / 2 + idx * 0.5, 0);
-        blade.castShadow = true;
-        cluster.add(blade);
+    // ========================================================================
+    // Hero Foreground Regenerative Farming Showcase (Clearly Visible in Frame!)
+    // ========================================================================
+    // 1. Golden Straw Residue Mulch carpets along every visible furrow
+    const mulchMat = new THREE.MeshStandardMaterial({ color: 0xe6be5c, roughness: 0.85 });
+    const mulchAltMat = new THREE.MeshStandardMaterial({ color: 0xd4a442, roughness: 0.88 });
+    [-4.8, -2.4, 0, 2.4, 4.8].forEach((mx, mIdx) => {
+      // Continuous soft mulch bed between ridges
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 18), mIdx % 2 === 0 ? mulchMat : mulchAltMat);
+      bed.position.set(mx + 1.2, 0.015, -0.5);
+      bed.receiveShadow = true;
+      scene.add(bed);
+      for (let z = -7.5; z <= 6.5; z += 1.05) {
+        const straw = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.055, 0.14), mulchMat);
+        straw.position.set(mx + 1.2 + Math.sin(z + mIdx) * 0.12, 0.048, z);
+        straw.rotation.y = (z + mIdx) * 0.55;
+        scene.add(straw);
       }
-      sorghumGroup.add(cluster);
     });
-    scene.add(sorghumGroup);
 
-    // ------------------------------------------------------------------
-    // 65 Warm Sunlit Drifting Pollen Motes (#F6E0B5)
-    // ------------------------------------------------------------------
-    const moteCount = 65;
-    const moteTex = createSoftMoteTexture();
-    const motePositions = new Float32Array(moteCount * 3);
-    const moteSeeds = new Float32Array(moteCount * 3);
-    const mRand = mulberry32(7731);
+    // 2. Crisp Drip Irrigation Lateral Lines + Glowing Water Emitters
+    const dripMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45, metalness: 0.25 });
+    const dropMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+    [-3.6, -1.2, 1.2, 3.6].forEach((dx) => {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 20, 8), dripMat);
+      pipe.rotation.x = Math.PI / 2;
+      pipe.position.set(dx + 0.36, 0.18, -0.5);
+      scene.add(pipe);
+      for (let z = -5.5; z <= 5.5; z += 2.2) {
+        const droplet = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), dropMat);
+        droplet.position.set(dx + 0.36, 0.23, z);
+        scene.add(droplet);
+      }
+    });
+
+    // 3. Vibrant Marigold Trap-Crop Border Rows RIGHT in the Hero Frame
+    const marigoldStemMat = new THREE.MeshStandardMaterial({ color: 0x226b36, roughness: 0.7 });
+    const marigoldOrangeMat = new THREE.MeshStandardMaterial({ color: 0xffa500, roughness: 0.4, emissive: 0xd97706, emissiveIntensity: 0.35 });
+    const marigoldDeepMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45, emissive: 0xc2410c, emissiveIntensity: 0.25 });
+    [-4.8, 4.8].forEach((bx, sideIdx) => {
+      for (let z = -6.5; z <= 6.5; z += 0.95) {
+        const fg = new THREE.Group();
+        fg.position.set(bx, 0.08, z);
+        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), marigoldStemMat);
+        st.scale.set(1.05, 0.85, 1.05);
+        st.position.y = 0.26;
+        fg.add(st);
+        const bl1 = new THREE.Mesh(new THREE.SphereGeometry(0.155, 10, 10), marigoldOrangeMat);
+        bl1.position.set(0.08, 0.56, 0.06);
+        fg.add(bl1);
+        const bl2 = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 10), marigoldDeepMat);
+        bl2.position.set(-0.12, 0.5, -0.06);
+        fg.add(bl2);
+        const bl3 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), marigoldOrangeMat);
+        bl3.position.set(0.0, 0.62, -0.1);
+        fg.add(bl3);
+        fg.userData = { phase: z * 0.45 + sideIdx };
+        scene.add(fg);
+        cropBushes.push(fg);
+      }
+    });
+
+    // 4. Prominent Bird Perch & White Pheromone Funnel Traps (Hero Foreground)
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.85 });
+    const trapCapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, emissive: 0xfef3c7, emissiveIntensity: 0.2 });
+    [
+      [-3.5, -0.8],
+      [3.5, -1.6],
+    ].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.0, 10), postMat);
+      post.position.set(px, 1.0, pz);
+      scene.add(post);
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.78, 8), postMat);
+      crossbar.rotation.z = Math.PI / 2;
+      crossbar.position.set(px, 1.98, pz);
+      scene.add(crossbar);
+      const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.09, 0.24, 12), trapCapMat);
+      funnel.position.set(px + 0.24, 1.78, pz);
+      scene.add(funnel);
+    });
+
+    // 5. Shimmering Rainwater Harvesting Farm Pond (Clearly visible right-midground)
+    const pondBund = new THREE.Mesh(
+      new THREE.TorusGeometry(2.1, 0.32, 12, 36),
+      new THREE.MeshStandardMaterial({ color: 0x5f4a35, roughness: 0.92 })
+    );
+    pondBund.rotation.x = Math.PI / 2;
+    pondBund.scale.set(1.2, 0.78, 1);
+    pondBund.position.set(6.8, 0.14, -4.8);
+    scene.add(pondBund);
+    const pondWater = new THREE.Mesh(
+      new THREE.CircleGeometry(2.02, 36),
+      new THREE.MeshStandardMaterial({
+        color: 0x2ea6cc,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.18,
+        roughness: 0.08,
+        metalness: 0.55,
+      })
+    );
+    pondWater.rotation.x = -Math.PI / 2;
+    pondWater.scale.set(1.18, 0.76, 1);
+    pondWater.position.set(6.8, 0.19, -4.8);
+    scene.add(pondWater);
+
+    // 6. Raised Vermicompost / FYM Organic Bed (Left-midground)
+    const bedWall = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 0.48, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0x8b6a4e, roughness: 0.9 })
+    );
+    bedWall.position.set(-6.8, 0.24, -4.2);
+    scene.add(bedWall);
+    const compostTop = new THREE.Mesh(
+      new THREE.BoxGeometry(2.55, 0.18, 1.55),
+      new THREE.MeshStandardMaterial({ color: 0x2d1e12, roughness: 0.98 })
+    );
+    compostTop.position.set(-6.8, 0.49, -4.2);
+    scene.add(compostTop);
+
+    // 7. Solar Soil-Moisture Sensor Post (Right inside the Bengal gram field!)
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.65, roughness: 0.3 });
+    const solarPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.75, 10), poleMat);
+    solarPole.position.set(-1.1, 0.88, 1.8);
+    scene.add(solarPole);
+    const solarPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 0.04, 0.44),
+      new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.75, roughness: 0.18, emissive: 0x1d4ed8, emissiveIntensity: 0.22 })
+    );
+    solarPanel.position.set(-1.1, 1.78, 1.8);
+    solarPanel.rotation.x = 0.42;
+    scene.add(solarPanel);
+    const sensorLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e })
+    );
+    sensorLed.position.set(-1.1, 1.48, 1.84);
+    scene.add(sensorLed);
+
+    // Floating Golden Morning Pollen
+    const moteCount = 60;
+    const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i += 1) {
-      const x = (mRand() - 0.5) * 6.0;
-      const y = 0.18 + mRand() * 1.45;
-      const z = (mRand() - 0.5) * 5.2;
-      motePositions[i * 3] = x;
-      motePositions[i * 3 + 1] = y;
-      motePositions[i * 3 + 2] = z;
-      moteSeeds[i * 3] = mRand() * Math.PI * 2;
-      moteSeeds[i * 3 + 1] = 0.4 + mRand() * 0.6;
-      moteSeeds[i * 3 + 2] = x;
+      motePos[i * 3] = (Math.random() - 0.5) * 26;
+      motePos[i * 3 + 1] = 0.6 + Math.random() * 5.6;
+      motePos[i * 3 + 2] = (Math.random() - 0.5) * 24;
     }
-    const moteGeom = new THREE.BufferGeometry();
-    moteGeom.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
-    const moteMat = new THREE.PointsMaterial({
-      size: 0.042,
-      map: moteTex,
-      color: '#F6E0B5',
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-    });
-    const pollenPoints = new THREE.Points(moteGeom, moteMat);
-    scene.add(pollenPoints);
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const motes = new THREE.Points(
+      moteGeo,
+      new THREE.PointsMaterial({ color: 0xfff3c4, size: 0.1, transparent: true, opacity: 0.65 })
+    );
+    scene.add(motes);
 
-    // ------------------------------------------------------------------
-    // Color Targets & Runtime Interpolation State
-    // ------------------------------------------------------------------
-    const morningTop = new THREE.Color('#E3EAE5');
-    const morningHorizon = new THREE.Color('#EFE6D5');
-    const goldenTop = new THREE.Color('#EAE1D3');
-    const goldenHorizon = new THREE.Color('#F2D6AA');
-    const morningLightCol = new THREE.Color('#FFF3DC');
-    const goldenLightCol = new THREE.Color('#FFD08C');
-
-    const healthyLeafTint = new THREE.Color('#FFFFFF');
-    const harvestLeafTint = new THREE.Color('#E8C87A');
-    const xaiCrimson = new THREE.Color('#C83B2B');
-    const blackColor = new THREE.Color('#000000');
-
-    const podSage = new THREE.Color('#6E944D');
-    const podStraw = new THREE.Color('#CFA860');
-
-    const camPosVec = new THREE.Vector3();
-    const camLookVec = new THREE.Vector3();
-    const aPos = new THREE.Vector3();
-    const bPos = new THREE.Vector3();
-    const aLook = new THREE.Vector3();
-    const bLook = new THREE.Vector3();
-
-    let dampedProgress = THREE.MathUtils.clamp(scrollProgressRef.current || 0, 0, 1);
-    let pointerX = 0;
-    let pointerY = 0;
-    let dampedPtrX = 0;
-    let dampedPtrY = 0;
-    let elapsed = 0;
-    let lastTime = performance.now();
-
-    const handlePointerMove = (e) => {
-      if (prefersReducedMotion || pausedRef.current) return;
-      pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
-      pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
-    };
-
-    const handleResize = () => {
-      const sz = getViewSize();
-      camera.fov = isPortrait() ? 43 : 34;
+    const onResize = () => {
+      if (!container) return;
+      const sz = getSize();
       camera.aspect = sz.w / sz.h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(sz.w, sz.h);
     };
+    window.addEventListener('resize', onResize);
 
-    const handleContextLost = (e) => {
-      e.preventDefault();
-    };
+    const clock = new THREE.Clock();
+    let rafId = 0;
 
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    window.addEventListener('resize', handleResize);
-    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+    function animate() {
+      rafId = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      const scrollP = Math.max(0, Math.min(1, scrollProgressRef?.current ?? 0));
 
-    const animate = (now) => {
-      rafId = window.requestAnimationFrame(animate);
-      if (document.hidden) return;
-      const rawDt = (now - lastTime) / 1000;
-      lastTime = now;
-      const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
-
-      const targetProgress = THREE.MathUtils.clamp(scrollProgressRef.current || 0, 0, 1);
-      dampedProgress = prefersReducedMotion
-        ? targetProgress
-        : THREE.MathUtils.damp(dampedProgress, targetProgress, 4.5, dt);
-
-      const p = dampedProgress;
-      const isPausedOrReduced = prefersReducedMotion || pausedRef.current;
-
-      if (!isPausedOrReduced) {
-        elapsed += dt;
-        dampedPtrX = THREE.MathUtils.damp(dampedPtrX, pointerX, 4.0, dt);
-        dampedPtrY = THREE.MathUtils.damp(dampedPtrY, pointerY, 4.0, dt);
-      }
-
-      // 1. Sky, Fog & Golden-Hour Lighting Transition
-      const goldenBlend = smoothstep(0.58, 0.85, p);
-      skyUniforms.uTopColor.value.lerpColors(morningTop, goldenTop, goldenBlend);
-      skyUniforms.uHorizonColor.value.lerpColors(morningHorizon, goldenHorizon, goldenBlend);
-      skyUniforms.uSunColor.value.lerpColors(morningLightCol, goldenLightCol, goldenBlend);
-      keyLight.color.lerpColors(morningLightCol, goldenLightCol, goldenBlend);
-      fog.color.lerpColors(fogColorMorning, fogColorGolden, goldenBlend);
-
-      // 2. Stage 0 Living Sprouting Seed (0.00 - 0.22)
-      const seedFadeOut = 1 - smoothstep(0.14, 0.22, p);
-      livingSeedGroup.visible = seedFadeOut > 0.02;
-      livingSeedGroup.scale.setScalar(Math.max(0.001, seedFadeOut));
-
-      // 3. Hero Plant & Neighbor Field Rows (0.10 - 0.50 growth, 0.85 - 0.96 retreat)
-      const growIn = smoothstep(0.1, 0.5, p);
-      const retreatOut = 1 - smoothstep(0.85, 0.96, p);
-      const plantScale = growIn * retreatOut;
-      heroPlantGroup.visible = plantScale > 0.02;
-      heroPlantGroup.scale.setScalar(Math.max(0.001, plantScale));
-
-      const neighborScale = smoothstep(0.12, 0.48, p) * retreatOut;
-      fieldRowsGroup.visible = neighborScale > 0.02;
-      neighborPlants.forEach((np) => np.scale.setScalar(Math.max(0.001, neighborScale)));
-
-      // 4. Subsurface Taproot & Rhizobium Nodules (p > 0.13)
-      const rootScale = smoothstep(0.13, 0.36, p) * (1 - smoothstep(0.88, 0.98, p));
-      rootGroup.visible = rootScale > 0.02;
-      rootGroup.scale.setScalar(Math.max(0.001, rootScale));
-
-      // 5. Blossoms & Clinical XAI Attention (0.46 - 0.74, pulse on 0.50 - 0.68)
-      const blossomScale = smoothstep(0.46, 0.54, p) * (1 - smoothstep(0.68, 0.74, p));
-      blossoms.forEach((fl) => {
-        fl.visible = blossomScale > 0.03;
-        fl.scale.setScalar(Math.max(0.001, blossomScale));
-      });
-
-      const xaiEnvelope = smoothstep(0.48, 0.53, p) * (1 - smoothstep(0.66, 0.73, p));
-      const xaiPulse = isPausedOrReduced
-        ? 0.82
-        : 0.65 + 0.35 * Math.sin(elapsed * 2.6);
-      const xaiAmt = xaiEnvelope * xaiPulse;
-      inspectedBranchLeafMat.emissive.lerpColors(blackColor, xaiCrimson, xaiAmt * 0.78);
-      inspectedBranchLeafMat.emissiveIntensity = xaiAmt * 0.92;
-
-      // 6. Golden-Hour Foliage & Pods (0.62 - 0.88)
-      const harvestWarmth = smoothstep(0.62, 0.86, p);
-      heroLeafMat.color.lerpColors(healthyLeafTint, harvestLeafTint, harvestWarmth);
-      inspectedBranchLeafMat.color.lerpColors(healthyLeafTint, harvestLeafTint, harvestWarmth);
-
-      const podScale = smoothstep(0.62, 0.75, p) * (1 - smoothstep(0.88, 0.95, p));
-      podMat.color.lerpColors(podSage, podStraw, smoothstep(0.66, 0.84, p));
-      pods.forEach((pm) => {
-        pm.visible = podScale > 0.03;
-        pm.scale.setScalar(Math.max(0.001, podScale));
-      });
-
-      const seedHarvestScale = smoothstep(0.68, 0.82, p) * (1 - smoothstep(0.9, 0.97, p));
-      harvestedSeedsGroup.visible = seedHarvestScale > 0.02;
-      harvestedSeedsGroup.scale.setScalar(Math.max(0.001, seedHarvestScale));
-
-      // 7. Post-Harvest Mulch & Sorghum Rotation (0.84 - 1.00)
-      const mulchScale = smoothstep(0.84, 0.95, p);
-      mulchGroup.visible = mulchScale > 0.02;
-      mulchGroup.scale.set(1, Math.max(0.001, mulchScale), 1);
-
-      const sorghumScale = smoothstep(0.87, 0.98, p);
-      sorghumGroup.visible = sorghumScale > 0.02;
-      sorghumGroup.scale.setScalar(Math.max(0.001, sorghumScale));
-
-      // 8. Gentle Anchored Branch Breeze Sway & Pollen Motes
-      if (!isPausedOrReduced) {
-        heroBranches.forEach((b) => {
-          const sway =
-            Math.sin(elapsed * 1.45 + b.phase) * 0.028 +
-            Math.cos(elapsed * 2.3 + b.phase * 1.4) * 0.012;
-          b.pivot.rotation.z = b.baseRotZ + sway;
-          b.pivot.rotation.x = sway * 0.65;
-        });
-
-        const posAttr = moteGeom.attributes.position;
-        for (let i = 0; i < moteCount; i += 1) {
-          const ph = moteSeeds[i * 3];
-          const spd = moteSeeds[i * 3 + 1];
-          const bx = moteSeeds[i * 3 + 2];
-          posAttr.setX(i, bx + Math.sin(elapsed * 0.35 * spd + ph) * 0.22);
-          let ny = posAttr.getY(i) + dt * 0.028 * spd;
-          if (ny > 1.75) ny = 0.16;
-          posAttr.setY(i, ny);
+      if (!pausedRef.current) {
+        for (let i = 0; i < cropBushes.length; i += 1) {
+          const b = cropBushes[i];
+          b.rotation.z = Math.sin(t * 1.4 + b.userData.phase) * 0.05;
         }
-        posAttr.needsUpdate = true;
-      }
+        // Hexacopter spraying flight path across the Bengal gram rows
+        drone.position.x = 2.0 + Math.sin(t * 0.34) * 4.4;
+        drone.position.z = -3.2 + Math.cos(t * 0.25) * 3.0;
+        drone.position.y = 2.55 + Math.sin(t * 1.6) * 0.14;
+        drone.rotation.z = Math.cos(t * 0.34) * -0.07;
+        drone.rotation.x = Math.sin(t * 0.25) * 0.05;
 
-      // 9. Piecewise Smooth Camera Choreography (6 Keyframes + Pointer Parallax)
-      const scaled = p * (CAMERA_KEYFRAMES.length - 1);
-      const idx0 = Math.min(CAMERA_KEYFRAMES.length - 2, Math.floor(scaled));
-      const idx1 = idx0 + 1;
-      const frac = smoothstep(0, 1, scaled - idx0);
-
-      aPos.set(...CAMERA_KEYFRAMES[idx0].pos);
-      bPos.set(...CAMERA_KEYFRAMES[idx1].pos);
-      camPosVec.lerpVectors(aPos, bPos, frac);
-
-      aLook.set(...CAMERA_KEYFRAMES[idx0].look);
-      bLook.set(...CAMERA_KEYFRAMES[idx1].look);
-      camLookVec.lerpVectors(aLook, bLook, frac);
-
-      if (!isPausedOrReduced) {
-        camPosVec.x += dampedPtrX * 0.085;
-        camPosVec.y -= dampedPtrY * 0.045;
-      }
-
-      if (inline) {
-        rootGroup.visible = showRootsRef.current && p > 0.08;
-        const rel = camPosVec.clone().sub(camLookVec);
-        const yaw = orbitYawRef.current;
-        if (yaw !== 0) {
-          rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        for (let r = 0; r < rotors.length; r += 1) {
+          rotors[r].rotation.y = t * (r % 2 === 0 ? 28 : -28);
         }
-        rel.multiplyScalar(1 / Math.max(0.5, Math.min(1.8, zoomScaleRef.current)));
-        camPosVec.copy(camLookVec).add(rel);
+        const mistPulse = 0.92 + Math.sin(t * 6.0) * 0.08;
+        for (let m = 0; m < mists.length; m += 1) {
+          mists[m].scale.set(mistPulse, 1, mistPulse);
+        }
+        const blink = Math.sin(t * 7) > 0.2 ? 1.0 : 0.35;
+        for (let b = 0; b < beacons.length; b += 1) {
+          beacons[b].opacity = blink;
+        }
+
+        for (let c = 0; c < clouds.length; c += 1) {
+          clouds[c].position.x += 0.004;
+          if (clouds[c].position.x > 28) clouds[c].position.x = -28;
+        }
+        motes.position.y = Math.sin(t * 0.35) * 0.16;
+        halo.scale.setScalar(1 + Math.sin(t * 0.8) * 0.04);
       }
 
-      camera.position.copy(camPosVec);
-      camera.lookAt(camLookVec);
+      const targetX = Math.sin(scrollP * Math.PI) * 2.4 + orbitYawRef.current * 2.0;
+      const targetY = 4.35 - scrollP * 0.6;
+      const targetZ = (11.2 - scrollP * 2.8) / Math.max(0.7, Math.min(1.5, zoomScaleRef.current));
+
+      camera.position.x += (targetX - camera.position.x) * 0.05;
+      camera.position.y += (targetY - camera.position.y) * 0.05;
+      camera.position.z += (targetZ - camera.position.z) * 0.05;
+      camera.lookAt(0.0, 0.9, -2.5);
 
       renderer.render(scene, camera);
-    };
-
-    rafId = window.requestAnimationFrame(animate);
+    }
+    animate();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('resize', handleResize);
-      renderer?.domElement?.removeEventListener('webglcontextlost', handleContextLost, false);
-
-      // Thorough Three.js GPU resource disposal on unmount (Strict Scope Lock)
-      scene.traverse((obj) => {
-        if (obj.geometry) {
-          obj.geometry.dispose();
-        }
-        if (obj.material) {
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => {
-            ['map', 'bumpMap', 'roughnessMap', 'alphaMap', 'emissiveMap'].forEach((prop) => {
-              if (m[prop] && typeof m[prop].dispose === 'function') {
-                m[prop].dispose();
-              }
-            });
-            m.dispose();
-          });
-        }
-      });
-
-      if (envRT) envRT.dispose();
-      if (pmrem) pmrem.dispose();
-      if (roomEnv && typeof roomEnv.dispose === 'function') roomEnv.dispose();
-      if (renderer) {
-        renderer.dispose();
-        if (renderer.domElement && renderer.domElement.parentNode === container) {
-          container.removeChild(renderer.domElement);
-        }
-      }
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      fieldTex.dispose();
+      soilTex.dispose();
+      renderer.dispose();
     };
-  }, [scrollProgressRef, onWebGLUnavailable, inline]);
+  }, [onWebGLUnavailable, scrollProgressRef]);
 
-  if (inline) {
-    return (
-      <div
-        ref={mountRef}
-        style={{ width: '100%', height: '100%', position: 'relative' }}
-        aria-hidden="true"
-      />
-    );
-  }
-
-  return <div ref={mountRef} className="pub-webgl-stage" aria-hidden="true" />;
+  return (
+    <div
+      ref={mountRef}
+      style={{
+        position: inline ? 'relative' : 'fixed',
+        inset: inline ? undefined : 0,
+        width: '100%',
+        height: inline ? '100%' : '100vh',
+        zIndex: inline ? 1 : 0,
+        pointerEvents: 'none',
+        background: 'linear-gradient(180deg, #C7E4F0 0%, #E7F2E7 48%, #FBEFC9 100%)',
+      }}
+      aria-hidden="true"
+    />
+  );
 }
 
 export default ScrollCropBackground;

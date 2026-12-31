@@ -13,12 +13,14 @@ import { SignIn } from './views/Auth/SignIn';
 import { SignUp } from './views/Auth/SignUp';
 import { CropLifecycleView } from './views/CropLifecycleView';
 import { DiseaseScreening } from './views/DiseaseScreening';
+import { DroneBooking } from './views/DroneBooking';
 import { DistrictOverview } from './views/DistrictOverview';
 import { FarmerAssistant } from './views/FarmerAssistant';
 import { FieldLog } from './views/FieldLog';
 import { HelpDesk } from './views/HelpDesk';
 import { MarketLedger } from './views/MarketLedger';
 import { PlotAdvisory } from './views/PlotAdvisory';
+import { RegenerativeHub } from './views/RegenerativeHub';
 import { ProfileView } from './views/ProfileView';
 import { SoilTest } from './views/SoilTest';
 import { WeatherView } from './views/WeatherView';
@@ -261,6 +263,8 @@ function WorkbenchShell() {
             <Route path="/app/assistant" element={<FarmerAssistant />} />
             <Route path="/app/weather" element={<WeatherView />} />
             <Route path="/app/soil-test" element={<SoilTest />} />
+            <Route path="/app/drone-booking" element={<DroneBooking />} />
+            <Route path="/app/regenerative" element={<RegenerativeHub />} />
             <Route path="/app/help-desk" element={<HelpDesk />} />
             <Route path="/app/lifecycle" element={<CropLifecycleView />} />
             <Route path="/app/profile" element={<ProfileView />} />

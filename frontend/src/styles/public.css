@@ -814,3 +814,665 @@
     transition-duration: 0ms !important;
   }
 }
+
+/* ==========================================================================
+   Warm Farmer-First Agricultural Surface & High-Contrast Readability Polish
+   ========================================================================== */
+.pub-root,
+.pub-display-title,
+.pub-section-title,
+.pub-stage-name,
+.pub-cap-title,
+.pub-lead {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif !important;
+}
+
+.pub-heading-wrap {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-left: 5px solid #176B45;
+  border-radius: 22px;
+  padding: 26px 32px;
+  width: 100%;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  box-shadow: 0 18px 42px rgba(15, 38, 25, 0.12);
+}
+
+.pub-eyebrow {
+  display: inline-block;
+  background-color: #EAF5E9;
+  color: #176B45 !important;
+  border: 1px solid #CBE3CA;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.07em;
+  margin-bottom: 12px !important;
+}
+
+.pub-display-title {
+  color: #132A1F !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.025em !important;
+  text-shadow: none !important;
+}
+
+.pub-section-title {
+  color: #132A1F !important;
+  font-weight: 800 !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.02em !important;
+  text-shadow: none !important;
+}
+
+.pub-lead {
+  color: #384E42 !important;
+  font-size: 15.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.55 !important;
+  margin-top: 10px !important;
+}
+
+.vellum {
+  background: rgba(255, 252, 244, 0.88) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 14px 34px rgba(15, 38, 25, 0.10) !important;
+}
+
+.pub-stage-card {
+  border-top: 3px solid #176B45;
+  padding: 18px 20px !important;
+}
+
+.pub-stage-name {
+  font-size: 15.5px !important;
+  font-weight: 800 !important;
+  color: #132A1F !important;
+}
+
+.pub-stage-desc {
+  font-size: 13.5px !important;
+  line-height: 1.48 !important;
+  color: #42574B !important;
+}
+
+.pub-stage-badge {
+  background-color: #EAF5E9 !important;
+  color: #176B45 !important;
+  border-radius: 999px !important;
+  padding: 4px 10px !important;
+  font-weight: 700 !important;
+}
+
+.pub-cap-card {
+  border-top: 4px solid #176B45 !important;
+  border-radius: 20px !important;
+  padding: 20px 22px !important;
+}
+
+.pub-cap-title {
+  font-weight: 800 !important;
+  font-size: 17px !important;
+  color: #132A1F !important;
+}
+
+.pub-cap-card--ochre {
+  border-top-color: #E9AB3C !important;
+}
+
+.pub-cap-card--terracotta {
+  border-top-color: #B4532A !important;
+}
+
+.pub-btn-forest {
+  background-color: #176B45 !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+}
+
+.pub-btn-forest:hover {
+  background-color: #125637 !important;
+}
+
+/* ==========================================================================
+   Digital Agriculture Glass Mobile-First Landing Theme (Reference-Matched)
+   ========================================================================== */
+.da-shell {
+  position: relative;
+  min-height: 100vh;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Kannada', system-ui, sans-serif;
+  color: #FFFFFF;
+  overflow-x: clip;
+}
+
+.da-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 26, 17, 0.32) 0%,
+    rgba(6, 26, 17, 0.08) 38%,
+    rgba(6, 26, 17, 0.72) 78%,
+    rgba(5, 22, 14, 0.94) 100%
+  );
+}
+
+.da-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 62px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(7, 29, 19, 0.42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.da-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.da-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(163, 230, 53, 0.16);
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.da-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .da-nav {
+    display: none;
+  }
+}
+
+.da-nav-btn {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.da-nav-btn.is-active,
+.da-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.da-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.da-pill-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.da-circle-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.da-dot-rail {
+  position: fixed;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.da-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.42);
+  cursor: pointer;
+  transition: height 200ms ease, background-color 200ms ease;
+}
+
+.da-dot.is-active {
+  height: 24px;
+  background: #A3E635;
+}
+
+.da-main {
+  position: relative;
+  z-index: 5;
+}
+
+.da-slide {
+  min-height: 100vh;
+  padding: 88px 20px 56px;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  box-sizing: border-box;
+}
+
+.da-slide--hero {
+  justify-content: flex-end;
+  padding-bottom: 54px;
+}
+
+.da-hero-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 20px 12px 0;
+}
+
+.da-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(163, 230, 53, 0.16);
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  color: #D9F99D;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.da-hero-title {
+  margin: 0;
+  font-size: clamp(32px, 6.2vw, 58px);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  color: #FFFFFF;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+.da-hero-sub {
+  margin: 0;
+  max-width: 520px;
+  font-size: clamp(14.5px, 2.2vw, 17px);
+  color: rgba(236, 253, 245, 0.9);
+  line-height: 1.5;
+}
+
+.da-hero-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.da-ring-cta {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.da-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 76px;
+  height: 76px;
+}
+
+.da-ring-inner {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 150ms ease;
+}
+
+.da-ring-cta:hover .da-ring-inner {
+  transform: scale(1.06);
+}
+
+.da-ghost-pill {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(8, 32, 20, 0.55);
+  backdrop-filter: blur(10px);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.da-slide-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.da-slide-title {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800;
+  color: #FFFFFF;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.da-glass-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .da-glass-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.da-glass-card {
+  background: rgba(10, 34, 22, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 26px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.25);
+}
+
+.da-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.da-card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ECFDF5;
+}
+
+.da-card-meta {
+  font-size: 12.5px;
+  color: rgba(236, 253, 245, 0.75);
+  font-weight: 600;
+}
+
+.da-temp-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.da-big-num {
+  font-size: clamp(38px, 6vw, 50px);
+  font-weight: 800;
+  line-height: 1;
+  color: #FFFFFF;
+}
+
+.da-mini-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: rgba(236, 253, 245, 0.85);
+}
+
+.da-mini-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.da-spectrum-bar {
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22C55E 0%, #A3E635 32%, #FACC15 62%, #F97316 84%, #EF4444 100%);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.da-spectrum-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.da-spark-bars {
+  height: 46px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  align-items: end;
+  gap: 6px;
+}
+
+.da-spark-bars span {
+  border-radius: 6px 6px 2px 2px;
+  display: block;
+}
+
+.da-card-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.da-pill-action {
+  flex: 1 1 120px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.da-pill-action:hover {
+  background: rgba(163, 230, 53, 0.24);
+  border-color: #A3E635;
+}
+
+.da-pill-action--wide {
+  width: 100%;
+  flex: none;
+}
+
+.da-gauge-card {
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  align-items: center;
+}
+
+.da-gauge-wrap {
+  position: relative;
+  width: 240px;
+  height: 135px;
+}
+
+.da-arc-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.da-gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+}
+
+.da-gauge-label {
+  font-size: 12px;
+  color: rgba(236, 253, 245, 0.78);
+  font-weight: 600;
+}
+
+.da-gauge-val {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #FFFFFF;
+}
+
+.da-tile-pair {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.da-mini-tile {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-decoration: none;
+  color: #FFFFFF;
+  min-height: 92px;
+}
+
+.da-mini-tile strong {
+  font-size: 14.5px;
+}
+
+.da-mini-tile span {
+  font-size: 12px;
+  color: rgba(236, 253, 245, 0.76);
+}
+
+.da-cta-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.da-solid-cta {
+  min-height: 48px;
+  border-radius: 999px;
+  background: #A3E635;
+  color: #0B2418;
+  font-weight: 800;
+  font-size: 15px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.da-notice {
+  font-size: 12.5px;
+  color: #FDE047;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .da-slide {
+    padding: 78px 14px 42px;
+  }
+  .da-glass-card {
+    padding: 18px 16px;
+    border-radius: 22px;
+  }
+  .da-dot-rail {
+    right: 6px;
+  }
+}

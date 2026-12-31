@@ -11,6 +11,7 @@ import {
   LogOut,
   MessageSquare,
   PhoneCall,
+  Recycle,
   Sprout,
   TrendingUp,
   User,
@@ -18,6 +19,29 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+
+function DroneIcon({ size = 18, strokeWidth = 1.8, ...props }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M2 7h5M17 7h5" />
+      <path d="M4.5 7v3.5L9 12" />
+      <path d="M19.5 7v3.5L15 12" />
+      <rect x="9" y="10" width="6" height="4" rx="1.5" />
+      <path d="M10 14l-1.5 4M14 14l1.5 4M7 18h10" />
+    </svg>
+  );
+}
 
 const NAV_GROUPS = [
   {
@@ -34,6 +58,8 @@ const NAV_GROUPS = [
       { to: '/app/advisory', labelEn: 'Farm Advisory', labelKn: 'ಹೊಲದ ಸಲಹೆ', Icon: Sprout, end: false },
       { to: '/app/lifecycle', labelEn: 'Crop Lifecycle', labelKn: 'ಬೆಳೆ ಬೆಳವಣಿಗೆ', Icon: Leaf, end: false },
       { to: '/app/soil-test', labelEn: 'SoilTest & Nutrition', labelKn: 'ಮಣ್ಣು ಪರೀಕ್ಷೆ', Icon: FlaskConical, end: false },
+      { to: '/app/regenerative', labelEn: 'Regen Score', labelKn: 'ಮಣ್ಣು ಪುನರುಜ್ಜೀವನ', Icon: Recycle, end: false },
+      { to: '/app/drone-booking', labelEn: 'Drone Booking', labelKn: 'ಡ್ರೋನ್ ಬುಕಿಂಗ್', Icon: DroneIcon, end: false },
       { to: '/app/disease', labelEn: 'Disease Scan', labelKn: 'ರೋಗ ಸ್ಕ್ಯಾನ್', Icon: Camera, end: false },
     ],
   },

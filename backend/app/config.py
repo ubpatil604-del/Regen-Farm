@@ -44,7 +44,7 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("GEMINI_API_KEY", "GOOGLE_API_KEY"),
     )
-    gemini_vision_model: str = "gemini-2.5-flash"
+    gemini_vision_model: str = "gemini-3.1-flash-lite"
     gemini_timeout_seconds: float = 12.0
 
     # Optional email for MyMemory free translation tier (lifts limit from 5k to 50k chars/day; keyless fallback)

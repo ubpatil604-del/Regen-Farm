@@ -881,6 +881,23 @@ _STAGE2_PART_LABELS: dict[str, str] = {
 }
 
 
+def _bundle_cache_version(model_file: Path) -> int:
+    """Combine model and companion metadata mtimes so threshold/calibration edits reload cleanly."""
+    meta_name = (
+        _STAGE1_META_FILENAME
+        if model_file.name == _STAGE1_MODEL_FILENAME
+        else _STAGE2_META_FILENAME
+        if model_file.name == _STAGE2_MODEL_FILENAME
+        else _STAGE3_META_FILENAME
+        if model_file.name == _STAGE3_MODEL_FILENAME
+        else f"{model_file.stem}_metadata.json"
+    )
+    meta_path = model_file.parent / meta_name
+    model_mtime = model_file.stat().st_mtime_ns
+    meta_mtime = meta_path.stat().st_mtime_ns if meta_path.is_file() else 0
+    return max(model_mtime, meta_mtime) ^ (meta_mtime & 0xFFFF)
+
+
 @_lru_cache(maxsize=4)
 def _load_onnx_bundle(model_path_str: str, _mtime_ns: int) -> tuple[Any, dict[str, Any]]:
     """Load cached ONNX Runtime CPU session and companion metadata JSON."""
@@ -961,7 +978,7 @@ def _run_two_stage_onnx(
 ) -> Optional[dict[str, Any]]:
     """Run Stage 1 crop gate MobileNetV2 ONNX and, if Bengal gram, Stage 2 subclass ONNX."""
     try:
-        s1_session, s1_meta = _load_onnx_bundle(str(stage1_path), stage1_path.stat().st_mtime_ns)
+        s1_session, s1_meta = _load_onnx_bundle(str(stage1_path), _bundle_cache_version(stage1_path))
         input_meta = s1_session.get_inputs()[0]
         shape = input_meta.shape
         h = shape[2] if len(shape) == 4 and isinstance(shape[2], int) else 224
@@ -978,7 +995,8 @@ def _run_two_stage_onnx(
         nb_idx = 1 - bg_idx
         p_bg = float(probs1[bg_idx])
         p_non_bg = float(probs1[nb_idx])
-        threshold = float(s1_meta.get("decision_threshold", 0.45))
+        threshold = float(s1_meta.get("decision_threshold", 0.78))
+        borderline_below = float(s1_meta.get("borderline_gemini_verify_below", 0.88))
         is_bg = p_bg >= threshold
 
         plant_part: Optional[str] = None
@@ -988,7 +1006,7 @@ def _run_two_stage_onnx(
 
         stage2_path = stage1_path.parent / _STAGE2_MODEL_FILENAME
         if is_bg and stage2_path.is_file():
-            s2_session, s2_meta = _load_onnx_bundle(str(stage2_path), stage2_path.stat().st_mtime_ns)
+            s2_session, s2_meta = _load_onnx_bundle(str(stage2_path), _bundle_cache_version(stage2_path))
             s2_in = s2_session.get_inputs()[0]
             logits2 = np.asarray(s2_session.run(None, {s2_in.name: tensor})[0]).reshape(-1)
             probs2 = _softmax(logits2)
@@ -1010,6 +1028,7 @@ def _run_two_stage_onnx(
             "p_bengalgram": round(p_bg, 4),
             "p_non_bengalgram": round(p_non_bg, 4),
             "threshold": round(threshold, 4),
+            "borderline_gemini_verify_below": round(borderline_below, 4),
             "plant_part": plant_part,
             "plant_part_confidence": plant_part_conf,
             "plant_part_probabilities": plant_part_probs,
@@ -1034,7 +1053,7 @@ def _try_stage3_disease_onnx(
     if not s3_path.is_file():
         return None
     try:
-        s3_sess, s3_meta = _load_onnx_bundle(str(s3_path), s3_path.stat().st_mtime_ns)
+        s3_sess, s3_meta = _load_onnx_bundle(str(s3_path), _bundle_cache_version(s3_path))
         classes = s3_meta.get("classes") or []
         if not classes:
             return None
@@ -1042,22 +1061,29 @@ def _try_stage3_disease_onnx(
         tensor = _preprocess_onnx_tensor(image_bytes, bgr, (int(size_hw[0]), int(size_hw[1])))
         input_name = s3_sess.get_inputs()[0].name
         logits = np.asarray(s3_sess.run(None, {input_name: tensor})[0]).reshape(-1)
-        probs = _softmax(logits)
+        temperature = max(1.0, float(s3_meta.get("temperature", 2.2)))
+        max_conf = min(0.96, max(0.60, float(s3_meta.get("max_displayed_confidence", 0.95))))
+        probs = _softmax(logits / temperature)
         idx = int(np.argmax(probs))
         if idx >= len(classes):
             return None
         label = str(classes[idx])
         if label not in LEAF_CLASSES:
             return None
-        conf = round(float(probs[idx]), 4)
+        raw_top = float(probs[idx])
         threshold = float(s3_meta.get("decision_threshold", 0.55))
-        if conf < threshold:
+        if raw_top < threshold:
             return None
+        conf = round(min(max_conf, raw_top), 4)
         summary = ", ".join(
             f"{classes[i]}={round(float(probs[i]) * 100, 1)}%"
             for i in range(min(len(classes), len(probs)))
         )
-        return label, conf, f"MobileNetV2 Stage 3 disease ONNX ({summary})"  # type: ignore[return-value]
+        return (
+            label,  # type: ignore[return-value]
+            conf,
+            f"MobileNetV2 Stage 3 disease ONNX (calibrated T={temperature:.1f}, cap={int(max_conf * 100)}%: {summary})",
+        )
     except Exception as exc:
         logger.warning("Stage 3 disease ONNX inference failed: %s", exc)
         return None
@@ -1073,7 +1099,7 @@ def _try_stage2_part_onnx(
     if not s2_path.is_file():
         return None
     try:
-        s2_sess, s2_meta = _load_onnx_bundle(str(s2_path), s2_path.stat().st_mtime_ns)
+        s2_sess, s2_meta = _load_onnx_bundle(str(s2_path), _bundle_cache_version(s2_path))
         classes = list(s2_meta.get("classes") or [])
         if not classes:
             return None
@@ -1213,6 +1239,48 @@ def _classify_leaf_core(
             threshold = float(onnx_out["threshold"])
 
             if onnx_out["is_bengalgram"]:
+                borderline_below = float(onnx_out.get("borderline_gemini_verify_below", 0.88))
+                if p_bg < borderline_below and cfg.has_gemini_key:
+                    verify_out = _try_gemini_vision_classification(image_bytes, bgr, content_type, cfg)
+                    if verify_out is not None and not verify_out.is_bengal_gram:
+                        reject_reason = (
+                            f"Secondary species verification rejected this upload "
+                            f"({verify_out.detected_subject}): {verify_out.verification_reason} "
+                            f"[Stage 1 was borderline at {round(p_bg * 100, 1)}% < {round(borderline_below * 100, 1)}%]"
+                        )
+                        return LeafAnalysisResult(
+                            is_bengal_gram=False,
+                            bengal_gram_confidence=round(min(p_bg, verify_out.bengal_gram_confidence), 4),
+                            detected_subject=verify_out.detected_subject,
+                            verification_reason=reject_reason,
+                            stage1_model=f"{_ONNX_BACKBONE_LABEL} + Gemini Species Check",
+                            stage2_model=None,
+                            plant_part=None,
+                            plant_part_confidence=None,
+                            plant_part_probabilities={},
+                            predicted_class="Not Bengal Gram",
+                            confidence=round(max(0.78, 1.0 - verify_out.bengal_gram_confidence), 4),
+                            confidence_bounds=(
+                                f"Borderline Stage 1 ({round(p_bg * 100, 1)}%) verified and rejected by "
+                                "Gemini Vision species gate"
+                            ),
+                            green_pct=metrics.green_pct,
+                            chlorosis_pct=metrics.chlorosis_pct,
+                            necrosis_pct=metrics.necrosis_pct,
+                            inference_mode="GEMINI_VISION_HYBRID",
+                            limitations=(
+                                "Stage 1 was uncertain for this crop image, and secondary species verification "
+                                "confirmed it is not Bengal gram (Cicer arietinum). Disease screening was skipped."
+                            ),
+                            recommended_actions=list(_KVK_ACTION_CHECKLISTS["Not Bengal Gram"]),
+                            disease_info=_merge_disease_info(
+                                "Not Bengal Gram",
+                                observed_symptoms=[reject_reason],
+                                extra_precautions=verify_out.specific_precautions,
+                            ),
+                            kvk_referral_recommended=False,
+                        )
+
                 part = onnx_out["plant_part"]
                 part_conf = onnx_out["plant_part_confidence"]
                 part_probs = dict(onnx_out["plant_part_probabilities"] or {})

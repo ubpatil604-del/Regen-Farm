@@ -694,12 +694,20 @@ def _detect_topic(
         return "apmc_price"
 
     # 11. Weather / rain / spray timing / humidity / heat
+    # Skip bare weather match when the farmer asks what to grow/plant or crop suitability in this weather
     if _contains_any(
         text_lower,
         (
             "weather", "rain", "rainfall", "forecast", "temperature", "heat", "humidity",
             "cloud", "cloudy", "wind", "havaman", "male", "bisi",
             "ಹವಾಮಾನ", "ಮಳೆ", "ಬಿಸಿಲು", "ತೇವಾಂಶ", "ಮೋಡ", "ಗಾಳಿ",
+        ),
+    ) and not _contains_any(
+        text_lower,
+        (
+            "grow", "plant", "suitable", "which crop", "what crop", "what to sow",
+            "best crop", "best variety", "recommend",
+            "ಬೆಳೆಯ", "ಬೆಳೆಯುವುದು", "ಸೂಕ್ತ", "ಏನನ್ನು", "ಯಾವ ಬೆಳೆ", "ಯಾವ ತಳಿ", "ಶಿಫಾರಸು",
         ),
     ):
         return "weather"
@@ -1199,6 +1207,7 @@ def _handle_disease_symptom(
 def _build_fact_pack(
     taluk_info: Optional[TalukInfo],
     latest_apmc_text: str,
+    live_weather_text: str = "",
 ) -> str:
     taluk_line = (
         f"Active taluk: {taluk_info.name_en} ({taluk_info.dominant_soil}, pH {taluk_info.default_ph:.1f}, "
@@ -1208,7 +1217,7 @@ def _build_fact_pack(
         else "District: Gadag, Karnataka (7 taluks: Gadag, Rona, Nargund, Shirahatti, Mundaragi, Gajendragad, Lakshmeshwar)."
     )
     return (
-        f"{taluk_line} {latest_apmc_text} "
+        f"{taluk_line} {live_weather_text} {latest_apmc_text} "
         "MSP: RMS 2026-27 ₹5,875/qtl, RMS 2027-28 ₹5,958/qtl, CACP cost ₹3,751/qtl. "
         "Varieties: JG-11 (98d, wilt-tolerant), Super Annigeri-1 (100d), JAKI-9218 (105d, bold desi), JG-14 (95d, late sowing), Kabuli Kripa (110d, needs moisture). "
         "Seed biopriming: Trichoderma viride 4 g/kg + Rhizobium & PSB 25 g/kg. "
@@ -1256,26 +1265,32 @@ def _try_gemini_grounded_reply(
         )
     else:
         prompt = (
-            f"You are Kadale Sathi, a warm, respectful farm helper for KadaleKendra (Gadag District Bengal gram ONLY). "
-            f"Answer the user's question in {lang_label} using ONLY safe verified agricultural best practices and the fact pack below.\n"
+            f"You are Kadale Sathi, a warm, knowledgeable agricultural advisor for KadaleKendra in Gadag District, Karnataka (primary focus: Bengal gram / chickpea, plus practical Gadag dryland crop context when asked what to grow). "
+            f"Directly analyze and answer the user's exact question in {lang_label} using the live weather, taluk, soil, APMC data, and agronomy facts below.\n"
             "STRICT RULES:\n"
-            "- Return 1 to 3 short plain sentences (no markdown, no bullets, no emojis).\n"
-            "- Do NOT recommend chemical fungicide/pesticide dosages; refer chemical choices to KVK Hulkoti.\n"
-            "- Do NOT guarantee yields or future market prices.\n"
+            "- Answer what the user ACTUALLY asked! Never just repeat the weather summary unless they asked for the weather.\n"
+            "- Return 2 to 3 concise, helpful, practical plain sentences (no markdown, no bullets, no emojis).\n"
+            "- Ground numbers in the fact pack; do NOT invent live prices, guaranteed yields, or chemical pesticide/fungicide dosages (refer chemical choices to KVK Hulkoti, +91 9480552339).\n"
             "- Never mention AI, chatbot, LLM, model, algorithm, confidence score, or token.\n"
-            f"Fact pack: {fact_pack}\n"
-            f"User question: {farmer_message[:400]}"
+            f"Live context & verified fact pack: {fact_pack}\n"
+            f"User question: {farmer_message[:500]}"
         )
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{settings.gemini_vision_model}:generateContent"
     )
+    gen_config: dict[str, Any] = {
+        "temperature": 0.35,
+        "maxOutputTokens": 512,
+    }
+    if "2.5" in settings.gemini_vision_model:
+        gen_config["thinkingConfig"] = {"thinkingBudget": 0}
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.25, "maxOutputTokens": 200},
+        "generationConfig": gen_config,
     }
     try:
-        with _HTTP_CLIENT_FACTORY(min(settings.gemini_timeout_seconds, 6.0)) as client:
+        with _HTTP_CLIENT_FACTORY(min(max(settings.gemini_timeout_seconds, 10.0), 15.0)) as client:
             resp = client.post(url, params={"key": settings.gemini_api_key.strip()}, json=payload)
             resp.raise_for_status()
             data = resp.json()
@@ -1286,7 +1301,7 @@ def _try_gemini_grounded_reply(
             .get("text", "")
         )
         cleaned = _sanitize_reply(text)
-        if cleaned and not _BANNED_JARGON_RE.search(cleaned) and len(cleaned.split()) <= 60:
+        if cleaned and not _BANNED_JARGON_RE.search(cleaned):
             return cleaned
     except Exception as exc:
         logger.warning("Gemini chat request skipped (%s); using verified template.", exc)
@@ -2577,7 +2592,19 @@ def generate_chat_turn(
                 price_summary = f"Latest {apmc_name} APMC modal rate: ₹{int(round(float(pr.get('modal_price_qtl') or 0)))}/qtl."
         except Exception:
             price_summary = ""
-        fact_pack = _build_fact_pack(taluk_info, price_summary)
+        weather_summary = ""
+        if taluk_info is not None and not low_bandwidth and cfg.has_gemini_key:
+            try:
+                wx = get_taluk_weather(taluk_info, settings=cfg)
+                cur = wx.current
+                weather_summary = (
+                    f"Live weather in {taluk_info.name_en}: {cur.condition_label}, "
+                    f"temperature {cur.temperature_c:.1f}°C, humidity {cur.humidity_pct}%, "
+                    f"wind {cur.wind_speed_kmh:.1f} km/h, 5-day rain forecast {wx.forecast_5d_rain_total_mm:.1f} mm."
+                )
+            except Exception:
+                weather_summary = ""
+        fact_pack = _build_fact_pack(taluk_info, price_summary, weather_summary)
 
         gemini_answer = (
             _try_gemini_grounded_reply(
@@ -2646,27 +2673,41 @@ def generate_chat_turn(
                     next_unclear_count=next_unclear,
                 )
 
-    # Optional grounded Gemini polish for deterministic replies (when not already Gemini-authored)
+    # Grounded Gemini reasoning so Kadale Sathi genuinely answers the farmer's exact question
+    # instead of echoing a rigid template (skipped in low_bandwidth mode or without API key).
     if (
         not low_bandwidth
         and cfg.has_gemini_key
         and result.provider_mode != "gemini_grounded"
-        and result.topic not in ("unknown", "out_of_scope", "greeting", "open_qa")
+        and result.topic not in ("unknown", "out_of_scope", "greeting", "open_qa", "human_escalation")
     ):
         draft = result.reply_kn if lang == "kn" else result.reply_en
-        polished = _try_gemini_grounded_reply(
+        wx_context = ""
+        if taluk_info is not None:
+            try:
+                wx = get_taluk_weather(taluk_info, settings=cfg)
+                cur = wx.current
+                wx_context = (
+                    f"Live weather in {taluk_info.name_en}: {cur.condition_label}, "
+                    f"{cur.temperature_c:.1f}°C, humidity {cur.humidity_pct}%, "
+                    f"5-day rain {wx.forecast_5d_rain_total_mm:.1f} mm."
+                )
+            except Exception:
+                wx_context = ""
+        combined_facts = f"{_build_fact_pack(taluk_info, '', wx_context)} Relevant KadaleKendra note: {draft}"
+        answered = _try_gemini_grounded_reply(
             lang=lang,
             farmer_message=clean_msg,
-            fact_pack="",
-            draft_reply=draft,
+            fact_pack=combined_facts,
+            draft_reply=None,
             source_ref=result.source_ref,
             settings=cfg,
         )
-        if polished:
+        if answered:
             if lang == "kn":
-                result.reply_kn = polished
+                result.reply_kn = answered
             else:
-                result.reply_en = polished
+                result.reply_en = answered
             result.provider_mode = "gemini_grounded"
 
     result.reply_en = _sanitize_reply(result.reply_en)
